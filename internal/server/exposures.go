@@ -19,9 +19,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/etcqlite"
-	"github.com/mbianchidev/sql-not-so-lite/internal/service"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
+	"github.com/synctune-open/sql-not-so-lite/internal/service"
 	"modernc.org/sqlite"
 )
 

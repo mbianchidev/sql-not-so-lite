@@ -25,8 +25,8 @@ while (args.length) {
   }
 }
 
-const repo = 'repos/mbianchidev/sql-not-so-lite'
-const packages = 'users/mbianchidev/packages'
+const repo = 'repos/synctune-open/sql-not-so-lite'
+const packages = 'orgs/synctune-open/packages'
 const tag = state.tag
 const ref = `refs/tags/${tag}`
 const runId = state.runId ?? 123
@@ -61,7 +61,7 @@ function release() {
     tag_name: tag,
     draft: Boolean(state.draftRelease),
     prerelease: false,
-    html_url: `https://github.com/mbianchidev/sql-not-so-lite/releases/tag/${tag}`,
+    html_url: `https://github.com/synctune-open/sql-not-so-lite/releases/tag/${tag}`,
     assets: [
       'checksums.txt',
       ...['darwin', 'linux'].flatMap(os => ['amd64', 'arm64'].flatMap(arch =>
@@ -88,7 +88,7 @@ function run() {
     status: completed ? 'completed' : 'in_progress',
     conclusion: !completed ? null : state.cancelled ? 'cancelled' :
       state.scenario === 'success' ? 'success' : 'failure',
-    html_url: `https://github.com/mbianchidev/sql-not-so-lite/actions/runs/${runId}`,
+    html_url: `https://github.com/synctune-open/sql-not-so-lite/actions/runs/${runId}`,
   }
 }
 
@@ -121,7 +121,7 @@ if (endpoint === repo) {
     saveState()
     await new Promise(resolve => setTimeout(resolve, 120_000))
   }
-  finish({ full_name: 'mbianchidev/sql-not-so-lite', default_branch: 'main',
+  finish({ full_name: 'synctune-open/sql-not-so-lite', default_branch: 'main',
     archived: false, permissions: { push: !state.readOnly && !(oneOffToken && state.oneOffReadOnly) } })
 } else if (endpoint === `${repo}/actions/workflows/release.yml`) {
   finish({ id: 42, path: '.github/workflows/release.yml', state: state.disabled ? 'disabled_manually' : 'active' })
@@ -135,7 +135,7 @@ if (endpoint === repo) {
   else if (state.noPackageAccess && !oneOffToken) finish(null, 403)
   else finish(state.firstRelease && !state.published ? [] : [{
     name: 'sql-not-so-lite',
-    repository: { full_name: 'mbianchidev/sql-not-so-lite' },
+    repository: { full_name: 'synctune-open/sql-not-so-lite' },
   }])
 } else if (endpoint?.startsWith(`${packages}/container/sql-not-so-lite/versions?`)) {
   const versions = [{

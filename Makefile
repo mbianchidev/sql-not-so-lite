@@ -4,7 +4,7 @@ VERSION ?= dev
 BINARY := sqnsl
 WEB_DIR := web
 STATIC_DIR := internal/server/static
-LDFLAGS := -s -w -X github.com/mbianchidev/sql-not-so-lite/internal/server.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/synctune-open/sql-not-so-lite/internal/server.Version=$(VERSION)
 
 all: gui build
 

@@ -12,7 +12,7 @@ Optional tools are documented with their workflows: Docker/Compose for container
 
 ## Install a release
 
-[Packaged releases](https://github.com/mbianchidev/sql-not-so-lite/releases) start at `v0.0.3`, with macOS/Linux archives and Linux `.deb`/`.rpm` packages. Release binaries include the GUI and need neither Go nor Node.js at runtime.
+[Packaged releases](https://github.com/synctune-open/sql-not-so-lite/releases) start at `v0.0.3`, with macOS/Linux archives and Linux `.deb`/`.rpm` packages. Release binaries include the GUI and need neither Go nor Node.js at runtime.
 
 With [Homebrew](https://brew.sh/) on macOS or Linux:
 
@@ -52,7 +52,7 @@ system-wide or use this exception for packages from an untrusted source.
 To build the current default branch rather than install a release:
 
 ```bash
-git clone https://github.com/mbianchidev/sql-not-so-lite.git
+git clone https://github.com/synctune-open/sql-not-so-lite.git
 cd sql-not-so-lite
 make all
 

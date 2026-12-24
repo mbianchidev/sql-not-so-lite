@@ -8,10 +8,10 @@ import (
 	"runtime"
 	"time"
 
-	pb "github.com/mbianchidev/sql-not-so-lite/api/proto"
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
-	"github.com/mbianchidev/sql-not-so-lite/internal/service"
+	pb "github.com/synctune-open/sql-not-so-lite/api/proto"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/service"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )

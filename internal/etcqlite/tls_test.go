@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
 )
 
 func TestVerifiedMTLSAndCertificateIdentity(t *testing.T) {

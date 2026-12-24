@@ -20,7 +20,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/mbianchidev/sql-not-so-lite/internal/server.Version={{ .Version }}
+      - -s -w -X github.com/synctune-open/sql-not-so-lite/internal/server.Version={{ .Version }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 archives:
@@ -35,7 +35,7 @@ nfpms:
   - ids: [sqnsl]
     package_name: sql-not-so-lite
     file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    homepage: https://github.com/mbianchidev/sql-not-so-lite
+    homepage: https://github.com/synctune-open/sql-not-so-lite
     maintainer: mbianchidev <mbianchidev@users.noreply.github.com>
     description: Lightweight SQLite-as-a-service daemon with an embedded web GUI.
     license: MIT
@@ -60,7 +60,7 @@ snapshot:
 
 release:
   github:
-    owner: mbianchidev
+    owner: synctune-open
     name: sql-not-so-lite
   prerelease: auto
 
@@ -68,7 +68,7 @@ dockers_v2:
   - ids: [sqnsl]
     dockerfile: deploy/docker/Dockerfile.release
     images:
-      - ghcr.io/mbianchidev/sql-not-so-lite
+      - ghcr.io/synctune-open/sql-not-so-lite
     tags:
       - "{{ .Version }}"
       - "{{ if and (not .Prerelease) (not .IsSnapshot) }}latest{{ end }}"
@@ -78,7 +78,7 @@ dockers_v2:
     flags:
       - --no-cache
     labels:
-      org.opencontainers.image.source: https://github.com/mbianchidev/sql-not-so-lite
+      org.opencontainers.image.source: https://github.com/synctune-open/sql-not-so-lite
       org.opencontainers.image.description: Lightweight SQLite-as-a-service daemon
       org.opencontainers.image.licenses: MIT
       org.opencontainers.image.version: "{{ .Version }}"

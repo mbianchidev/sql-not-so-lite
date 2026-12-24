@@ -157,7 +157,7 @@ try {
   execFileSync('tar', ['-xzf', join(dist, `sql-not-so-lite_${version}_${os}_${arch}.tar.gz`), '-C', temp])
   await smoke(join(temp, 'sqnsl'), join(temp, 'native'))
   if (process.argv.includes('--docker')) {
-    await smoke(null, join(temp, 'container'), `ghcr.io/mbianchidev/sql-not-so-lite:${version}-${arch}`)
+    await smoke(null, join(temp, 'container'), `ghcr.io/synctune-open/sql-not-so-lite:${version}-${arch}`)
   }
   console.log(`Verified all release checksums/artifacts and native ${os}/${arch} CLI, API, and embedded GUI`)
 } finally {

@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/etcqlite"
+	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
 	_ "modernc.org/sqlite"
 )
 

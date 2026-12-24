@@ -1276,7 +1276,7 @@ const file_api_proto_sqnsl_proto_rawDesc = "" +
 	"\aExecute\x12\x18.sqnsl.v1.ExecuteRequest\x1a\x19.sqnsl.v1.ExecuteResponse\x128\n" +
 	"\x05Query\x12\x16.sqnsl.v1.QueryRequest\x1a\x17.sqnsl.v1.QueryResponse\x12D\n" +
 	"\tGetSchema\x12\x1a.sqnsl.v1.GetSchemaRequest\x1a\x1b.sqnsl.v1.GetSchemaResponse\x125\n" +
-	"\x04Ping\x12\x15.sqnsl.v1.PingRequest\x1a\x16.sqnsl.v1.PingResponseB2Z0github.com/mbianchidev/sql-not-so-lite/api/protob\x06proto3"
+	"\x04Ping\x12\x15.sqnsl.v1.PingRequest\x1a\x16.sqnsl.v1.PingResponseB4Z2github.com/synctune-open/sql-not-so-lite/api/protob\x06proto3"
 
 var (
 	file_api_proto_sqnsl_proto_rawDescOnce sync.Once

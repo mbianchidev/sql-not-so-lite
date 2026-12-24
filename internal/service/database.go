@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/store"
+	"github.com/synctune-open/sql-not-so-lite/internal/store"
 )
 
 type DatabaseService struct {

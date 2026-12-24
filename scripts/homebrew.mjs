@@ -20,13 +20,13 @@ export function generateFormula(tag, text) {
     const filename = `sql-not-so-lite_${version}_${os}_${arch}.tar.gz`
     const hash = checksums.get(filename)
     if (!hash) throw new Error(`Missing checksum: ${filename}`)
-    return `      url "https://github.com/mbianchidev/sql-not-so-lite/releases/download/v${version}/${filename}"
+    return `      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v${version}/${filename}"
       sha256 "${hash}"`
   }
 
   return `class SqlNotSoLite < Formula
   desc "Lightweight SQLite-as-a-service daemon with an embedded web GUI"
-  homepage "https://github.com/mbianchidev/sql-not-so-lite"
+  homepage "https://github.com/synctune-open/sql-not-so-lite"
   version "${version}"
   license "MIT"
 

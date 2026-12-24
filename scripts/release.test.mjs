@@ -41,8 +41,8 @@ function fixture(t, options = {}) {
   mkdirSync(join(root, '.git/hooks'), { recursive: true })
   git('config', 'user.name', 'Release Test')
   git('config', 'user.email', 'release-test@example.invalid')
-  git('config', 'url.' + `file://${remote}` + '.insteadOf', 'git@github.com:mbianchidev/sql-not-so-lite.git')
-  git('remote', 'add', 'origin', 'git@github.com:mbianchidev/sql-not-so-lite.git')
+  git('config', 'url.' + `file://${remote}` + '.insteadOf', 'git@github.com:synctune-open/sql-not-so-lite.git')
+  git('remote', 'add', 'origin', 'git@github.com:synctune-open/sql-not-so-lite.git')
   for (const name of ['release.sh', 'scripts/release.mjs']) {
     if (existsSync(join(source, name))) copyFileSync(join(source, name), join(root, name))
   }
@@ -339,7 +339,7 @@ test('a hidden one-off token overrides environment credentials for gh only witho
   const calls = f.readState().calls
   const authenticated = calls.findIndex(call => call.oneOffToken)
   assert.ok(authenticated > 0)
-  assert.equal(calls[authenticated].endpoint, 'repos/mbianchidev/sql-not-so-lite')
+  assert.equal(calls[authenticated].endpoint, 'repos/synctune-open/sql-not-so-lite')
   assert.ok(calls.slice(authenticated).every(call => call.oneOffToken && !call.githubTokenPresent))
   assert.ok(!JSON.stringify(f.journals()).includes(token))
   assert.ok(!readFileSync(join(f.root, '.git/config'), 'utf8').includes(token))
@@ -360,7 +360,7 @@ for (const status of [401, 403]) {
     const f = fixture(t, { authStatus: status })
     const result = await f.release(undefined, { tokenInput: 'mock-one-off-release-token\n' })
     assert.equal(result.code, 0, result.output)
-    assert.equal(f.readState().calls[1].endpoint, 'repos/mbianchidev/sql-not-so-lite')
+    assert.equal(f.readState().calls[1].endpoint, 'repos/synctune-open/sql-not-so-lite')
     assert.equal(f.readState().calls[1].oneOffToken, true)
   })
 }
@@ -450,7 +450,7 @@ test('failed CI rolls back only owned tags after proving publication was skipped
     'Publish release and multiarch image',
   ])
   assert.ok(f.readState().calls.some(call =>
-    call.endpoint === 'repos/mbianchidev/sql-not-so-lite/actions/runs/123/attempts/1/jobs?per_page=100',
+    call.endpoint === 'repos/synctune-open/sql-not-so-lite/actions/runs/123/attempts/1/jobs?per_page=100',
   ))
   assert.ok(!f.readState().calls.some(call => call.method !== 'GET'))
 })
@@ -463,7 +463,7 @@ test('a failed unpublished historical run permits a new release without claiming
   assert.equal(journal.runId, 123)
   assert.deepEqual(journal.previousRuns.map(run => run.id), [100])
   assert.ok(f.readState().calls.some(call =>
-    call.endpoint === 'repos/mbianchidev/sql-not-so-lite/actions/runs/100/attempts/1/jobs?per_page=100',
+    call.endpoint === 'repos/synctune-open/sql-not-so-lite/actions/runs/100/attempts/1/jobs?per_page=100',
   ))
   assert.ok(!f.readState().calls.some(call => call.method !== 'GET'))
   assert.equal(f.git('rev-parse', 'v0.0.3^{commit}'), f.commit)
@@ -542,7 +542,7 @@ test('a retry cancels and rolls back only the new owned run', async t => {
   assert.match(result.output, /Rollback complete/)
   const writes = f.readState().calls.filter(call => call.method !== 'GET')
   assert.deepEqual(writes.map(call => call.endpoint), [
-    'repos/mbianchidev/sql-not-so-lite/actions/runs/123/cancel',
+    'repos/synctune-open/sql-not-so-lite/actions/runs/123/cancel',
   ])
   assert.equal(f.journals()[0].runId, 123)
   assert.equal(f.git('ls-remote', '--refs', 'origin', 'refs/tags/v1.2.3'), '')
@@ -731,7 +731,7 @@ test('SIGINT cancels and waits for the exact owned run before deleting tags', as
   const cancel = calls.findIndex(call => call.method === 'POST')
   const jobs = calls.findIndex(call => call.endpoint.includes('/attempts/1/jobs'))
   assert.ok(cancel >= 0 && cancel < jobs)
-  assert.equal(calls[cancel].endpoint, 'repos/mbianchidev/sql-not-so-lite/actions/runs/123/cancel')
+  assert.equal(calls[cancel].endpoint, 'repos/synctune-open/sql-not-so-lite/actions/runs/123/cancel')
   assert.ok(calls.slice(cancel + 1, jobs).some(call => call.endpoint.endsWith('/actions/runs/123')))
   assert.ok(calls[jobs].remoteTag, 'Tag must still exist while publication is being checked')
   assert.equal(f.readState().cancelled, true)

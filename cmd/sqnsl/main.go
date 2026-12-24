@@ -13,15 +13,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
-	"github.com/mbianchidev/sql-not-so-lite/internal/daemon"
-	"github.com/mbianchidev/sql-not-so-lite/internal/etcqlite"
-	"github.com/mbianchidev/sql-not-so-lite/internal/replicator"
-	"github.com/mbianchidev/sql-not-so-lite/internal/scanner"
-	"github.com/mbianchidev/sql-not-so-lite/internal/schema"
-	"github.com/mbianchidev/sql-not-so-lite/internal/server"
 	"github.com/spf13/cobra"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/daemon"
+	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
+	"github.com/synctune-open/sql-not-so-lite/internal/replicator"
+	"github.com/synctune-open/sql-not-so-lite/internal/scanner"
+	"github.com/synctune-open/sql-not-so-lite/internal/schema"
+	"github.com/synctune-open/sql-not-so-lite/internal/server"
 )
 
 var rootCmd = &cobra.Command{

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/etcqlite"
+	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
 	_ "modernc.org/sqlite"
 )
 

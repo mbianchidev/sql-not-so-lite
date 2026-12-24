@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package sqnsl.v1;
 
-option go_package = "github.com/mbianchidev/sql-not-so-lite/api/proto";
+option go_package = "github.com/synctune-open/sql-not-so-lite/api/proto";
 
 service SqlNotSoLite {
   // Database management

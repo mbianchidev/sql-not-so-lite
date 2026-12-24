@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
-	"github.com/mbianchidev/sql-not-so-lite/internal/idle"
-	"github.com/mbianchidev/sql-not-so-lite/internal/replicator"
-	"github.com/mbianchidev/sql-not-so-lite/internal/server"
-	"github.com/mbianchidev/sql-not-so-lite/internal/service"
-	"github.com/mbianchidev/sql-not-so-lite/internal/store"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/idle"
+	"github.com/synctune-open/sql-not-so-lite/internal/replicator"
+	"github.com/synctune-open/sql-not-so-lite/internal/server"
+	"github.com/synctune-open/sql-not-so-lite/internal/service"
+	"github.com/synctune-open/sql-not-so-lite/internal/store"
 )
 
 type Daemon struct {

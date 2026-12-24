@@ -74,7 +74,7 @@ function App() {
         </div>
         <div className="header-actions">
           {hasAdminToken() && <button className="btn-sm" onClick={signOut}>Sign out</button>}
-          <a className="btn-icon" href="https://github.com/mbianchidev/sql-not-so-lite/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" title="Documentation">
+          <a className="btn-icon" href="https://github.com/synctune-open/sql-not-so-lite/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" title="Documentation">
             <Icon name="help" />
           </a>
           <button className="btn-icon theme-toggle" onClick={toggleTheme} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>

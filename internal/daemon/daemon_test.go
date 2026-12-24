@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
-	"github.com/mbianchidev/sql-not-so-lite/internal/replicator"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/replicator"
 	_ "modernc.org/sqlite"
 )
 
