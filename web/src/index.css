@@ -117,6 +117,22 @@ h4 { font-size: 0.875rem; font-weight: 600; }
 .header-context strong { color: var(--text-secondary); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-actions { display: flex; gap: 5px; margin-left: auto; }
 .mobile-menu { display: none; }
+.update-button { position: relative; }
+.update-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+.update-dialog { margin: auto; padding: 0; width: min(440px, 92vw); max-height: 85dvh; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.8125rem; }
+.update-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.update-content { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 24px; overflow-wrap: anywhere; }
+.update-content header { display: flex; align-items: center; justify-content: space-between; }
+.update-content h2 { font-size: 1rem; color: var(--text-primary); }
+.update-content .error-msg { margin-bottom: 0; }
+.update-version strong { color: var(--text-primary); }
+.update-message { padding: 10px 12px; border-radius: 6px; background: var(--bg-tertiary); user-select: text; }
+.update-reload { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.update-progress { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.update-progress progress { flex: 1; accent-color: var(--accent); }
+.update-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.update-toggle { display: flex; align-items: center; gap: 9px; color: var(--text-primary); }
+.update-note { color: var(--text-muted); font-size: 0.75rem; }
 .app-body { display: flex; flex: 1; min-height: 0; }
 .main-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .main-panel:focus { outline: none; }

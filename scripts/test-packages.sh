@@ -38,6 +38,9 @@ for format in deb rpm; do
       test -f /usr/lib/systemd/user/sqnsl.service
       grep -Fx "ExecStart=/usr/bin/sqnsl start" /usr/lib/systemd/user/sqnsl.service
       test ! -e /etc/systemd/system/sqnsl.service
+      grep -Fx "ExecStart=/usr/bin/sqnsl update" /usr/lib/systemd/system/sqnsl-update.service
+      test -f /usr/lib/systemd/system/sqnsl-update.timer
+      test ! -e /etc/systemd/system/timers.target.wants/sqnsl-update.timer
       test "$(cd /usr/bin && sha256sum sqnsl)" = "$(cd /expected && sha256sum sqnsl)"
       if [ "$FORMAT" = deb ]; then
         dpkg --remove sql-not-so-lite
@@ -46,6 +49,8 @@ for format in deb rpm; do
       fi
       test ! -e /usr/bin/sqnsl
       test ! -e /usr/lib/systemd/user/sqnsl.service
+      test ! -e /usr/lib/systemd/system/sqnsl-update.service
+      test ! -e /usr/lib/systemd/system/sqnsl-update.timer
       test "$(cat /root/.sql-not-so-lite/preserve)" = fixture
       echo "$FORMAT installation, binary contents, and removal verified ($ARCH)"
     '

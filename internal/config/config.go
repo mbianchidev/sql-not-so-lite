@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -19,6 +20,7 @@ type Config struct {
 	Scanner    ScannerConfig    `toml:"scanner"`
 	Replicator ReplicatorConfig `toml:"replicator"`
 	Etcqlite   EtcqliteConfig   `toml:"etcqlite"`
+	Updates    UpdatesConfig    `toml:"updates"`
 }
 
 type ServerConfig struct {
@@ -76,7 +78,13 @@ type EtcqliteConfig struct {
 	TLSKeyFile    string `toml:"tls_key_file"`
 }
 
+type UpdatesConfig struct {
+	Enabled       bool   `toml:"enabled"`
+	CheckInterval string `toml:"check_interval"`
+}
+
 const DefaultScanInterval = "30m"
+const DefaultUpdateCheckInterval = "6h"
 const DefaultReplicationInterval = "5s"
 
 func defaultScannerConfig(homeDir string) ScannerConfig {
@@ -130,6 +138,7 @@ func DefaultConfig() *Config {
 			SnapshotDir:       filepath.Join(baseDir, "snapshots"),
 		},
 		Etcqlite: EtcqliteConfig{Endpoint: "http://127.0.0.1:2379"},
+		Updates:  UpdatesConfig{Enabled: true, CheckInterval: DefaultUpdateCheckInterval},
 	}
 }
 
@@ -155,6 +164,13 @@ func Load() (*Config, error) {
 	}
 
 	applyEnvironmentOverrides(cfg)
+	if value, ok := os.LookupEnv("SQNSL_AUTO_UPDATE"); ok {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return nil, fmt.Errorf("SQNSL_AUTO_UPDATE must be true or false")
+		}
+		cfg.Updates.Enabled = enabled
+	}
 	if token, ok := os.LookupEnv("SQNSL_AUTH_TOKEN"); ok {
 		cfg.Server.AuthToken = strings.TrimSpace(token)
 		if cfg.Server.AuthToken == "" {

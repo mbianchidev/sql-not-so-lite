@@ -37,6 +37,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      id-token: write
     env:
       GOFLAGS: -p=1
     steps:
@@ -72,6 +73,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:

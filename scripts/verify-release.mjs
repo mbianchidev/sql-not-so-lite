@@ -69,6 +69,7 @@ bind_address = "${image ? '0.0.0.0' : '127.0.0.1'}"
     SQNSL_DATA_DIR: join(home, 'databases'),
     SQNSL_SCAN_ROOT: join(home, 'scan'),
     SQNSL_AUTH_TOKEN: token,
+    SQNSL_AUTO_UPDATE: 'false',
   }
   const versionOutput = image
     ? runContainer([image, 'version'])

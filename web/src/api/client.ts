@@ -68,6 +68,25 @@ export interface StatsInfo {
   goroutines: number;
 }
 
+export type UpdateAction = 'check' | 'install' | 'defer' | 'pause' | 'resume';
+
+export interface UpdateStatus {
+  state: 'idle' | 'disabled' | 'checking' | 'downloading' | 'installing' | 'waiting' | 'restarting' | 'available' | 'manual' | 'failed';
+  method: string;
+  current_version: string;
+  latest_version?: string;
+  automatic: boolean;
+  configurable: boolean;
+  can_install: boolean;
+  message?: string;
+  error?: string;
+  downloaded_bytes?: number;
+  total_bytes?: number;
+  checked_at?: string;
+  deferred_until?: string;
+  last_update?: { from: string; to: string; at: string };
+}
+
 export type APISource =
   | { managed_database: string; discovered_id?: never }
   | { discovered_id: number; managed_database?: never };
@@ -472,6 +491,10 @@ export const api = {
   getHealth: () => request<{ status: string; version: string }>('/api/health'),
 
   getStats: () => request<StatsInfo>('/api/stats'),
+
+  getUpdate: () => request<UpdateStatus>('/api/update', { cache: 'no-store' }),
+  sendUpdateAction: (action: UpdateAction) =>
+    request<UpdateStatus>('/api/update', { method: 'POST', body: JSON.stringify({ action }) }),
 
   scanDatabases: (paths?: string[]) =>
     request<ScanResult>('/api/scan', {

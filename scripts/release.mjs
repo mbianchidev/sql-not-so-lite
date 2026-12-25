@@ -497,7 +497,7 @@ class Release {
       this.state.after = await this.snapshot()
       const release = this.state.after.release
       const names = new Set(release?.assets?.filter(asset => asset.size > 0).map(asset => asset.name))
-      const expected = ['checksums.txt', ...['darwin', 'linux'].flatMap(os =>
+      const expected = ['checksums.txt', 'checksums.txt.sigstore.json', ...['darwin', 'linux'].flatMap(os =>
         ['amd64', 'arm64'].flatMap(arch => (os === 'linux' ? ['tar.gz', 'deb', 'rpm'] : ['tar.gz'])
           .map(ext => `sql-not-so-lite_${this.version}_${os}_${arch}.${ext}`)))]
       if (release?.tag_name === this.tag && !release.draft && !release.prerelease &&

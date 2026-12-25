@@ -7,6 +7,7 @@ import { StatsPanel } from './components/StatsPanel';
 import { DiscoveredPanel } from './components/DiscoveredPanel';
 import { Icon } from './components/Icon';
 import { TabBar } from './components/TabBar';
+import { UpdatePanel } from './components/UpdatePanel';
 import { APIExposurePanel } from './components/APIExposurePanel';
 import { hasAdminToken, signOut } from './api/client';
 import { useDatabases, useSchema, useStats } from './hooks/useDatabase';
@@ -74,6 +75,7 @@ function App() {
         </div>
         <div className="header-actions">
           {hasAdminToken() && <button className="btn-sm" onClick={signOut}>Sign out</button>}
+          <UpdatePanel />
           <a className="btn-icon" href="https://github.com/synctune-open/sql-not-so-lite/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" title="Documentation">
             <Icon name="help" />
           </a>

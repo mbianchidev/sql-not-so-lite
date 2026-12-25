@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new sql-not-so-lite releases
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

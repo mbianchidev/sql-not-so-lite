@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/synctune-open/sql-not-so-lite/internal/activity"
 	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
 	"github.com/synctune-open/sql-not-so-lite/internal/config"
 	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
@@ -48,6 +49,9 @@ type HTTPServer struct {
 	inspectionReady   bool
 	inspectionInitErr error
 	sensitiveConsent  sync.Map
+	gate              *activity.Gate
+	updates           UpdateController
+	listening         chan struct{}
 }
 
 var (
@@ -82,8 +86,15 @@ func NewHTTPServer(svc *service.DatabaseService, port int, cat *catalog.Catalog,
 		cfg:        cfg,
 		scanCtx:    scanCtx,
 		scanCancel: scanCancel,
+		listening:  make(chan struct{}),
 	}
 }
+
+// SetGate makes every API operation count as activity that a restart waits for.
+func (s *HTTPServer) SetGate(gate *activity.Gate) { s.gate = gate }
+
+// Listening is closed once the server accepts connections.
+func (s *HTTPServer) Listening() <-chan struct{} { return s.listening }
 
 func (s *HTTPServer) Start() error {
 	settings := serverSettings(s.cfg)
@@ -100,8 +111,13 @@ func (s *HTTPServer) Start() error {
 		Addr:    net.JoinHostPort(settings.BindAddress, strconv.Itoa(s.port)),
 		Handler: handler, ReadTimeout: 30 * time.Second, WriteTimeout: 5 * time.Minute, IdleTimeout: 120 * time.Second,
 	}
+	listener, err := net.Listen("tcp", s.server.Addr)
+	if err != nil {
+		return err
+	}
 	log.Printf("HTTP server listening on %s", s.server.Addr)
-	return s.server.ListenAndServe()
+	close(s.listening)
+	return s.server.Serve(listener)
 }
 
 func (s *HTTPServer) Handler() (http.Handler, error) {
@@ -115,13 +131,15 @@ func (s *HTTPServer) Handler() (http.Handler, error) {
 		log.Printf("Etcqlite inspection cache unavailable: %v", err)
 	}
 	mux := http.NewServeMux()
-	admin := func(handler http.HandlerFunc) http.HandlerFunc { return s.corsMiddleware(s.adminMiddleware(handler)) }
+	control := func(handler http.HandlerFunc) http.HandlerFunc { return s.corsMiddleware(s.adminMiddleware(handler)) }
+	admin := func(handler http.HandlerFunc) http.HandlerFunc { return control(s.activityMiddleware(handler)) }
 
 	// REST API routes
 	mux.HandleFunc("/api/databases", admin(s.handleDatabases))
 	mux.HandleFunc("/api/databases/", admin(s.handleDatabase))
-	mux.HandleFunc("/api/health", admin(s.handleHealth))
-	mux.HandleFunc("/api/stats", admin(s.handleStats))
+	mux.HandleFunc("/api/health", control(s.handleHealth))
+	mux.HandleFunc("/api/stats", control(s.handleStats))
+	mux.HandleFunc("/api/update", control(s.handleUpdate))
 	mux.HandleFunc("/api/scan", admin(s.handleScan))
 	mux.HandleFunc("/api/discovered", admin(s.handleDiscovered))
 	mux.HandleFunc("/api/discovered/", admin(s.handleDiscoveredItem))
@@ -138,8 +156,8 @@ func (s *HTTPServer) Handler() (http.Handler, error) {
 	mux.HandleFunc("/api/exposures", admin(s.handleExposures))
 	mux.HandleFunc("/api/exposures/{alias}", admin(s.handleExposure))
 	mux.HandleFunc("/api/exposures/{alias}/token", admin(s.handleExposureToken))
-	mux.HandleFunc("/api/data/{alias}", s.corsMiddleware(s.handleData))
-	mux.HandleFunc("/api/data/{alias}/{table}", s.corsMiddleware(s.handleData))
+	mux.HandleFunc("/api/data/{alias}", s.corsMiddleware(s.activityMiddleware(s.handleData)))
+	mux.HandleFunc("/api/data/{alias}/{table}", s.corsMiddleware(s.activityMiddleware(s.handleData)))
 	mux.HandleFunc("/api/", admin(func(w http.ResponseWriter, r *http.Request) { writeError(w, http.StatusNotFound, "not found") }))
 
 	// Serve embedded GUI
@@ -195,6 +213,20 @@ func (s *HTTPServer) corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		next(w, r)
+	}
+}
+
+// activityMiddleware lets a pending update wait for running requests, and turns
+// new ones away once the restart has begun.
+func (s *HTTPServer) activityMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.gate.Enter() {
+			w.Header().Set("Retry-After", "5")
+			writeError(w, http.StatusServiceUnavailable, "restarting to apply an update; try again in a few seconds")
+			return
+		}
+		defer s.gate.Exit()
 		next(w, r)
 	}
 }
