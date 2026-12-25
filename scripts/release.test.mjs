@@ -950,6 +950,60 @@ test('a rejected tag push is conservatively retained when workflow absence canno
   assert.equal(f.git('rev-parse', 'refs/tags/v1.2.3'), f.journals()[0].tagObject)
 })
 
+test('a lost GitHub connection while the workflow runs does not stop the release', async t => {
+  const f = fixture(t, { outage: { requests: 5 } })
+  const result = await f.release()
+  assert.equal(result.code, 0, result.output)
+  assert.match(result.output, /Connection problem, retrying/)
+  assert.doesNotMatch(result.output, /rollback/i)
+  assert.ok(!f.readState().calls.some(call => call.endpoint.endsWith('/cancel')))
+  assert.ok(f.git('ls-remote', '--refs', 'origin', `refs/tags/${f.tag}`))
+})
+
+test('rollback waits out a lost GitHub connection and still removes the owned tag', async t => {
+  const f = fixture(t, { scenario: 'running', outage: { requests: 5, afterCancel: true } })
+  const result = await f.release(undefined, { signalOn: 'in_progress/pending' })
+  assert.equal(result.code, 130, result.output)
+  assert.match(result.output, /Connection problem, retrying/)
+  assert.equal(f.git('ls-remote', '--refs', 'origin', `refs/tags/${f.tag}`), '')
+})
+
+test('an outage longer than the release deadline stops with the tag kept for recovery', async t => {
+  const f = fixture(t, { outage: { requests: 100_000 } })
+  const result = await f.release(undefined, {
+    extraEnv: { SQNSL_RELEASE_TIMEOUT_SECONDS: '0.5', SQNSL_RELEASE_ROLLBACK_TIMEOUT_SECONDS: '0.5' },
+  })
+  assert.equal(result.code, 2, result.output)
+  assert.ok(f.git('ls-remote', '--refs', 'origin', `refs/tags/${f.tag}`))
+})
+
+for (const [name, scenario, match, arrives, code] of [
+  ['tag push lost before it arrives', 'success', 'push --porcelain origin [0-9a-f]', false, 0],
+  ['tag push whose confirmation is lost', 'success', 'push --porcelain origin [0-9a-f]', true, 0],
+  ['tag removal whose confirmation is lost', 'ci-failure', 'push --porcelain --force-with-lease', true, 1],
+]) {
+  test(`a ${name} is repeated safely`, async t => {
+    const f = fixture(t, { scenario })
+    const git = execFileSync('bash', ['-c', 'command -v git'], { env: { ...f.env, PATH: process.env.PATH }, encoding: 'utf8' }).trim()
+    const marker = join(f.remote, '..', 'dropped')
+    const shim = join(f.remote, '..', 'bin', 'git')
+    writeFileSync(shim, `#!/usr/bin/env bash
+if [[ "$*" =~ ${match.replaceAll(' ', '\\ ')} && ! -e '${marker}' ]]; then
+  touch '${marker}'
+  ${arrives ? `'${git}' "$@" >/dev/null 2>&1` : ':'}
+  echo 'fatal: unable to access: Could not resolve host: github.com' >&2
+  exit 128
+fi
+exec '${git}' "$@"
+`, { mode: 0o755 })
+    const result = await f.release()
+    assert.equal(result.code, code, result.output)
+    assert.ok(existsSync(marker))
+    assert.match(result.output, /Connection problem, retrying/)
+    assert.equal(Boolean(f.git('ls-remote', '--refs', 'origin', `refs/tags/${f.tag}`)), code === 0)
+  })
+}
+
 test('a push URL for another repository is rejected before remote access', async t => {
   const f = fixture(t)
   f.git('switch', '-c', 'feature-work')

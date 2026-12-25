@@ -13,13 +13,22 @@ import (
 	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
 	"github.com/synctune-open/sql-not-so-lite/internal/config"
 	"github.com/synctune-open/sql-not-so-lite/internal/service"
+	"github.com/synctune-open/sql-not-so-lite/internal/update"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
+// Version is set by the release build. Copies built by "go install" take it from
+// the module they were built from.
 var Version = "dev"
+
+func init() {
+	if installed := update.GoInstallVersion(); Version == "dev" && installed != "" {
+		Version = installed
+	}
+}
 
 type GRPCServer struct {
 	pb.UnimplementedSqlNotSoLiteServer

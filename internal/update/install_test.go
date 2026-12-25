@@ -60,7 +60,7 @@ func homebrewFixture(t *testing.T, commands *fakeCommands) *Installation {
 	if err := os.Symlink(keg, filepath.Join(prefix, "opt", packageName)); err != nil {
 		t.Fatal(err)
 	}
-	installed, err := detect(t.Context(), "1.0.0", executable, false, commands.run)
+	installed, err := detect(t.Context(), "1.0.0", executable, false, false, commands.run)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,11 +73,19 @@ func TestDetectRespectsTheOwnerOfTheInstallation(t *testing.T) {
 	for _, test := range []struct {
 		version   string
 		container bool
+		goInstall bool
 		want      Method
-	}{{"1.0.0", false, MethodPortable}, {"1.0.0", true, MethodContainer}, {"dev", false, MethodDevelopment}, {"1.0.1-dev.abc", true, MethodDevelopment}} {
-		installed, err := detect(t.Context(), test.version, executable, test.container, none.run)
+	}{
+		{"1.0.0", false, false, MethodPortable},
+		{"1.0.0", true, false, MethodContainer},
+		{"1.0.0", false, true, MethodGo},
+		{"1.0.0", true, true, MethodContainer},
+		{"dev", false, false, MethodDevelopment},
+		{"1.0.1-dev.abc", true, false, MethodDevelopment},
+	} {
+		installed, err := detect(t.Context(), test.version, executable, test.container, test.goInstall, none.run)
 		if err != nil || installed.Method != test.want {
-			t.Errorf("detect(%s, container=%t) = %+v, %v; want %s", test.version, test.container, installed, err, test.want)
+			t.Errorf("detect(%s, container=%t, go=%t) = %+v, %v; want %s", test.version, test.container, test.goInstall, installed, err, test.want)
 		}
 	}
 	if installed := homebrewFixture(t, none); installed.Method != MethodHomebrew || !strings.Contains(installed.Launch, "/opt/") {
@@ -90,7 +98,7 @@ func TestDetectRespectsTheOwnerOfTheInstallation(t *testing.T) {
 		"deb": {outputs: map[string]string{"dpkg-query": packageName + ": " + executable}},
 		"rpm": {outputs: map[string]string{"rpm --query": packageName}},
 	} {
-		if installed, err := detect(t.Context(), "1.0.0", executable, false, commands.run); err != nil || installed.Method != MethodPackage || installed.format != format {
+		if installed, err := detect(t.Context(), "1.0.0", executable, false, false, commands.run); err != nil || installed.Method != MethodPackage || installed.format != format {
 			t.Errorf("%s installation = %+v, %v", format, installed, err)
 		}
 	}
@@ -204,7 +212,7 @@ func TestUnwritableInstallationIsReportedBeforeDownloading(t *testing.T) {
 		t.Skip("root can write anywhere")
 	}
 	executable := writeExecutable(t, filepath.Join(t.TempDir(), "bin", binaryName))
-	installed, err := detect(t.Context(), "1.0.0", executable, false, (&fakeCommands{}).run)
+	installed, err := detect(t.Context(), "1.0.0", executable, false, false, (&fakeCommands{}).run)
 	if err != nil {
 		t.Fatal(err)
 	}

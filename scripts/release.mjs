@@ -12,6 +12,9 @@ const exec = promisify(execFile)
 const repository = 'synctune-open/sql-not-so-lite'
 const repoAPI = `repos/${repository}`
 const stableVersion = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const transientFailure = new RegExp(['\\(HTTP 50[0-4]\\)', 'dial tcp', 'error connecting to', 'could not resolve host',
+  'no such host', 'connection (?:refused|reset|closed|timed out)', 'operation timed out', 'i/o timeout', 'handshake timeout',
+  'network is (?:unreachable|down)', 'unexpected EOF', ': EOF$', 'remote end hung up'].join('|'), 'im')
 const hash = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
 const usage = `Usage: ./release.sh X.Y.Z | vX.Y.Z
 
@@ -129,6 +132,21 @@ class Release {
     })
   }
 
+  // Only for commands that are safe to repeat. Once the tag is pushed the workflow runs on
+  // its own, so a dropped connection is waited out for as long as the release may take.
+  async retry(program, args) {
+    const limit = (this.cleaning ? this.cleanupDeadline : this.deadline) ?? Date.now() + this.config.command
+    while (true) {
+      try {
+        return await this.command(program, args)
+      } catch (error) {
+        if (!error.transient || Date.now() + this.config.poll >= limit) throw error
+        console.error(`Connection problem, retrying: ${this.redact(error.message)}`)
+        await this.pause(limit)
+      }
+    }
+  }
+
   async command(program, args, { input, allow = [] } = {}) {
     if (!this.cleaning && this.abort.signal.aborted) throw this.abort.signal.reason
     const deadline = this.cleaning ? this.cleanupDeadline : this.deadline
@@ -162,6 +180,7 @@ class Release {
       const detail = this.redact((cause.stderr || cause.stdout || cause.message).trim())
       const error = new Error(`${program} ${args.join(' ')} failed${cause.killed ? ' (timed out)' : ''}:\n${detail}`, { cause })
       error.status = Number(/\(HTTP (\d+)\)/.exec(detail)?.[1] ?? 0)
+      error.transient = cause.killed === true || transientFailure.test(detail)
       throw error
     }
   }
@@ -171,7 +190,7 @@ class Release {
   }
 
   async api(path, { pages = false, method = 'GET' } = {}) {
-    const output = await this.command('gh', ['api', '--hostname', 'github.com', '--method', method,
+    const output = await this.retry('gh', ['api', '--hostname', 'github.com', '--method', method,
       path, ...(pages ? ['--paginate', '--slurp'] : [])])
     if (!output && method === 'GET') throw new Error(`GitHub returned an empty response: ${path}`)
     return output ? JSON.parse(output) : null
@@ -207,7 +226,7 @@ class Release {
   }
 
   async remoteRefs() {
-    const output = await this.git('ls-remote', '--refs', 'origin', 'refs/heads/main', 'refs/tags/*')
+    const output = await this.retry('git', ['ls-remote', '--refs', 'origin', 'refs/heads/main', 'refs/tags/*'])
     return new Map(output.split('\n').filter(Boolean).map(line => {
       const [object, ref] = line.split(/\s+/)
       if (!hash.test(object) || !ref) throw new Error('Invalid remote ref advertisement')
@@ -400,7 +419,7 @@ class Release {
     this.save()
     console.log('Switching to main and pulling origin/main (fast-forward only).')
     await this.git('switch', 'main')
-    await this.git('pull', '--ff-only', '--no-rebase', '--no-autostash', '--no-tags', 'origin', 'main')
+    await this.retry('git', ['pull', '--ff-only', '--no-rebase', '--no-autostash', '--no-tags', 'origin', 'main'])
     this.state.commit = await this.git('rev-parse', '--verify', 'HEAD^{commit}')
     await this.cleanCheckout()
     this.save()
@@ -472,11 +491,12 @@ class Release {
     await this.git('update-ref', this.ref, this.state.tagObject, '0'.repeat(this.state.commit.length))
     this.state.pushAttempted = true
     this.save()
-    await this.git('-c', 'remote.origin.mirror=false', '-c', 'push.followTags=false',
-      'push', '--porcelain', 'origin', `${this.state.tagObject}:${this.ref}`)
+    this.deadline = Date.now() + this.config.timeout
+    // Pushing the same tag object again changes nothing if the first attempt arrived.
+    await this.retry('git', ['-c', 'remote.origin.mirror=false', '-c', 'push.followTags=false',
+      'push', '--porcelain', 'origin', `${this.state.tagObject}:${this.ref}`])
     this.state.pushConfirmed = true
     this.save()
-    this.deadline = Date.now() + this.config.timeout
     console.log(`Version bumped to ${this.tag}; only the annotated tag was pushed.`)
     await this.waitForRun()
     let previous
@@ -582,8 +602,13 @@ class Release {
       }
       if (current) {
         // The lease is a compare-and-delete of this tag, never a branch/history rewrite.
-        await this.git('-c', 'remote.origin.mirror=false', '-c', 'push.followTags=false',
-          'push', '--porcelain', `--force-with-lease=${this.ref}:${this.state.tagObject}`, 'origin', `:${this.ref}`)
+        try {
+          await this.retry('git', ['-c', 'remote.origin.mirror=false', '-c', 'push.followTags=false',
+            'push', '--porcelain', `--force-with-lease=${this.ref}:${this.state.tagObject}`, 'origin', `:${this.ref}`])
+        } catch (error) {
+          // A repeated delete is refused when the interrupted one already removed the tag.
+          if ((await this.remoteRefs()).has(this.ref)) throw error
+        }
         this.state.remoteTagRemoved = true
         this.save()
         if ((await this.remoteRefs()).has(this.ref)) {

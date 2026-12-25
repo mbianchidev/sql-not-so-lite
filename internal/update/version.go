@@ -4,12 +4,35 @@
 package update
 
 import (
+	"runtime/debug"
 	"strings"
 
 	"golang.org/x/mod/semver"
 )
 
-const repository = "synctune-open/sql-not-so-lite"
+const (
+	repository = "synctune-open/sql-not-so-lite"
+	modulePath = "github.com/" + repository
+)
+
+// GoInstallVersion returns the version of a copy built by
+// "go install module@version", or "" for every other build.
+func GoInstallVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	return goInstallVersion(info)
+}
+
+// goInstallVersion relies on the checksum, which Go records only for modules it
+// downloaded. Builds from a checkout can carry a version too, but no checksum.
+func goInstallVersion(info *debug.BuildInfo) string {
+	if info.Main.Path != modulePath || info.Main.Sum == "" {
+		return ""
+	}
+	return strings.TrimPrefix(info.Main.Version, "v")
+}
 
 // stableVersion returns the version without its leading v when tag is a
 // canonical vMAJOR.MINOR.PATCH release tag.

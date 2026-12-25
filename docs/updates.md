@@ -10,6 +10,7 @@ The daemon looks for a new stable release when it starts and every 6 hours after
 | Homebrew | The daemon runs `brew update` and `brew upgrade` for this formula only | None. A release installs once the tap has it. |
 | `.deb` or `.rpm` package | A root-owned systemd timer installs the new package, then your daemon restarts itself | Run the command below once |
 | Container | Nothing is installed. The GUI and logs say a new image exists. | Pull the image and recreate the container |
+| `go install` | Nothing is installed. The GUI and logs show the command to run. | Run `go install` again; the daemon then restarts itself |
 | Source build (`dev` version) | Updates are off | Rebuild |
 
 Releases before this feature have no updater. Install the first release that includes it by hand; later releases then arrive automatically.

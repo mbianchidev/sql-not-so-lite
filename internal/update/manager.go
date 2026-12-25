@@ -398,6 +398,8 @@ func (m *Manager) manualSteps(ctx context.Context, installed *Installation) stri
 			return "The system package updater installs this version within about 6 hours, then the daemon restarts itself."
 		}
 		return "To install updates automatically, run once: " + EnableTimerCommand
+	case MethodGo:
+		return "Run: " + goInstallCommand + ". The daemon then restarts itself."
 	case MethodUnmanaged:
 		return "Update sqnsl with the tool that installed it. The daemon then restarts itself."
 	default:
