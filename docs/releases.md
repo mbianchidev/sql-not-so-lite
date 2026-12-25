@@ -295,6 +295,13 @@ requires the expected nonempty release assets and canonical GHCR version tag
 to be visible. It neither queries the tap nor waits for an independently
 verified Homebrew update.
 
+### Connection problems
+
+A dropped connection to GitHub does not stop a release. The script repeats reads, the
+tag push, and the rollback steps, and prints each retry. All of them are safe to repeat.
+Before the tag is pushed it retries for up to the command timeout; afterwards for as
+long as the release or rollback timeout allows. Denied requests are never repeated.
+
 ### Rollback and recovery
 
 `SIGINT`, `SIGTERM`, timeouts, and failures enter the same bounded cleanup path.
@@ -342,7 +349,10 @@ is still running. After a confirmed clean pre-publication rollback, rerun
 `./release.sh vVERSION` from a clean checkout to retry the same version.
 The script updates `main` again, then creates a new tag invocation and workflow
 run; do not manually retag or rerun the old workflow. The script revalidates history and
-publication state before allowing reuse. Previously published or uncertain
+publication state before allowing reuse. If somebody ran
+`go install` for a tag before it was rolled back, Go's public module cache keeps that
+commit forever: retry the version only from the same commit, or choose a new version.
+Previously published or uncertain
 versions still require a new version or explicit coordinated recovery.
 
 | Exit | Meaning |

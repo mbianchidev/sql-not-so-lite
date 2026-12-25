@@ -47,6 +47,16 @@ sudo rpm --install --nosignature "./$PACKAGE"
 RPM's digest checks remain enabled. Do not disable signature verification
 system-wide or use this exception for packages from an untrusted source.
 
+## Install with Go
+
+Installs the daemon and CLI without the web GUI, which is not part of the Go module. Use a release archive or package if you want the GUI.
+
+```bash
+go install github.com/synctune-open/sql-not-so-lite/cmd/sqnsl@latest
+```
+
+Versions up to 0.1.1 are only available at the old address, `github.com/mbianchidev/sql-not-so-lite/cmd/sqnsl@v0.1.1`.
+
 ## Build from source
 
 To build the current default branch rather than install a release:

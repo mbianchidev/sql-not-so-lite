@@ -28,6 +28,7 @@ const (
 	MethodHomebrew    Method = "homebrew"
 	MethodPackage     Method = "package"
 	MethodContainer   Method = "container"
+	MethodGo          Method = "go"
 	MethodDevelopment Method = "development"
 	MethodUnmanaged   Method = "unmanaged"
 )
@@ -42,6 +43,8 @@ const (
 
 	// EnableTimerCommand turns on the root-owned updater shipped in the Linux packages.
 	EnableTimerCommand = "sudo systemctl enable --now sqnsl-update.timer"
+
+	goInstallCommand = "go install " + modulePath + "/cmd/sqnsl@latest"
 )
 
 var (
@@ -102,7 +105,7 @@ func Detect(ctx context.Context, version string) (*Installation, error) {
 	if executable, err = filepath.EvalSymlinks(executable); err != nil {
 		return nil, fmt.Errorf("resolve the running executable: %w", err)
 	}
-	return detect(ctx, version, executable, inContainer(), runCommand)
+	return detect(ctx, version, executable, inContainer(), GoInstallVersion() != "", runCommand)
 }
 
 func inContainer() bool {
@@ -115,13 +118,15 @@ func inContainer() bool {
 	})
 }
 
-func detect(ctx context.Context, version, executable string, container bool, run runner) (*Installation, error) {
+func detect(ctx context.Context, version, executable string, container, goInstalled bool, run runner) (*Installation, error) {
 	installed := &Installation{Executable: executable, Launch: executable, run: run}
 	switch match := cellarPath.FindStringSubmatch(executable); {
 	case !isRelease(version):
 		installed.Method = MethodDevelopment
 	case container:
 		installed.Method = MethodContainer
+	case goInstalled:
+		installed.Method = MethodGo
 	case match != nil:
 		installed.Method = MethodHomebrew
 		installed.prefix = match[1]

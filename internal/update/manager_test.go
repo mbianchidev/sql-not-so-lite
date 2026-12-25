@@ -137,7 +137,7 @@ func TestNetworkFailureIsShownButNotHeldAgainstTheRelease(t *testing.T) {
 
 func TestManagedInstallationsGetInstructionsInstead(t *testing.T) {
 	for method, want := range map[Method]string{
-		MethodContainer: "new image", MethodPackage: EnableTimerCommand, MethodUnmanaged: "tool that installed it",
+		MethodContainer: "new image", MethodGo: goInstallCommand, MethodPackage: EnableTimerCommand, MethodUnmanaged: "tool that installed it",
 	} {
 		m, _ := newTestManager(t)
 		m.installed.Method, m.status.Method = method, method

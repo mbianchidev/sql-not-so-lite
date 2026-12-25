@@ -45,6 +45,12 @@ function saveState() {
   writeFileSync(temp, JSON.stringify(state))
   renameSync(temp, path)
 }
+if (state.outage?.requests > 0 && remoteTag() && (!state.outage.afterCancel || state.cancelled)) {
+  state.outage.requests--
+  saveState()
+  console.error(`Get "https://api.github.com/${endpoint}": dial tcp 192.0.2.1:443: connect: operation timed out`)
+  process.exit(1)
+}
 function finish(body, status = 200) {
   saveState()
   if (status >= 400) {
