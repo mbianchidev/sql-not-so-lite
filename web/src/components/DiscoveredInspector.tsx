@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   api,
   type DiscoveredDB,
@@ -11,11 +11,13 @@ import { CodeEditor } from './CodeEditor';
 import { TabBar } from './TabBar';
 import { Icon } from './Icon';
 import { APIExposurePanel } from './APIExposurePanel';
-import { formatInspectionState } from '../utils/format';
+import { SizePlates } from './SizePlates';
+import { formatDay, formatInspectionState } from '../utils/format';
 
 interface Props {
   database: DiscoveredDB;
   darkMode: boolean;
+  actions: ReactNode;
   onProjectionChange: (database: DiscoveredDB) => Promise<void>;
 }
 
@@ -23,7 +25,7 @@ type InspectorTab = 'browse' | 'query' | 'history';
 
 const PAGE_SIZE = 100;
 
-export function DiscoveredInspector({ database, darkMode, onProjectionChange }: Props) {
+export function DiscoveredInspector({ database, darkMode, actions, onProjectionChange }: Props) {
   const inspection = database.Inspection;
   const [activeTab, setActiveTab] = useState<InspectorTab>('browse');
   const [showAPI, setShowAPI] = useState(false);
@@ -166,8 +168,22 @@ export function DiscoveredInspector({ database, darkMode, onProjectionChange }: 
   return (
     <section className="discovered-inspector" aria-label={`Inspect ${database.Name}`}>
       <div className="inspector-header">
-        <div><h3>{database.Name}</h3><p>{inspection ? 'Immutable inspection projection, not the internal store' : 'No writes through this inspector'}</p></div>
-        <div className="workspace-heading-actions"><span className="read-only-badge"><Icon name="lock" /> Read-only inspector</span>{!inspection && <button className="btn-sm" disabled={!database.Available || loadingSchema} onClick={() => setShowAPI((current) => !current)} aria-expanded={showAPI}><Icon name="terminal" /> Expose API</button>}</div>
+        <div>
+          <h3>{database.Name}</h3>
+          <p className="inspector-path">{database.SourcePath}</p>
+          <p className="facts">
+            <SizePlates bytes={database.SizeBytes} />
+            <span>SQLite {database.SQLiteVersion}, {database.JournalMode || 'unknown journal'}</span>
+            <span>Modified {formatDay(database.LastModified)}</span>
+            {database.GitHubRepo && database.GitHubURL && <a href={database.GitHubURL} target="_blank" rel="noopener noreferrer">{database.GitHubRepo}</a>}
+            <span className="read-only-badge"><Icon name="lock" /><span>Read-only inspector</span></span>
+          </p>
+          {inspection && <p className="facts">Immutable inspection projection, not the internal store</p>}
+        </div>
+        <div className="inspector-actions">
+          {!inspection && <button className="btn-sm" disabled={!database.Available || loadingSchema} onClick={() => setShowAPI((current) => !current)} aria-expanded={showAPI}><Icon name="terminal" /> Expose API</button>}
+          {actions}
+        </div>
       </div>
 
       {inspection && (
@@ -230,8 +246,8 @@ export function DiscoveredInspector({ database, darkMode, onProjectionChange }: 
                 className={selectedTable === table.Name ? 'active' : ''}
                 onClick={() => selectTable(table.Name)}
               >
-                <Icon name="table" /><span>{table.Name}</span>
-                <small>{table.RowCount} rows</small>
+                <span>{table.Name}</span>
+                <small aria-label={`${table.RowCount} rows`}>{table.RowCount.toLocaleString()}</small>
               </button>
             ))}
             {!loadingSchema && tables.length === 0 && (
@@ -242,27 +258,20 @@ export function DiscoveredInspector({ database, darkMode, onProjectionChange }: 
           <div className="inspector-table-detail">
             {selected ? (
               <>
-                <div className="inspector-table-title">
-                  <div>
-                    <h4>{selected.Name}</h4>
-                  </div>
-                  <span>{selected.Columns?.length ?? 0} fields</span>
-                </div>
+                <h4>{selected.Name}</h4>
 
-                <div className="inspector-schema-grid">
+                <ul className="field-list" aria-label="Fields">
                   {(selected.Columns ?? []).map((column) => (
-                    <div className="inspector-column" key={column.Name}>
-                      <div>
-                        <strong>{column.Name}</strong>
-                        <span className="col-type-badge">{column.Type || 'ANY'}</span>
-                      </div>
+                    <li key={column.Name}>
+                      <strong>{column.Name}</strong>
+                      <span className="col-type-badge">{column.Type || 'ANY'}</span>
                       <small>
                         {column.PrimaryKey ? 'Primary key' : column.Nullable ? 'Nullable' : 'Required'}
-                        {column.DefaultValue ? ` · Default ${column.DefaultValue}` : ''}
+                        {column.DefaultValue ? `, default ${column.DefaultValue}` : ''}
                       </small>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
 
                 {(selected.Indexes?.length ?? 0) > 0 && (
                   <div className="inspector-indexes">
@@ -278,9 +287,7 @@ export function DiscoveredInspector({ database, darkMode, onProjectionChange }: 
                 )}
 
                 <div className="inspector-data-heading">
-                  <div>
-                    <strong>Rows {tableData?.Rows?.length ? offset + 1 : 0}-{offset + (tableData?.Rows?.length ?? 0)}</strong>
-                  </div>
+                  <strong>Rows {tableData?.Rows?.length ? offset + 1 : 0}-{offset + (tableData?.Rows?.length ?? 0)}</strong>
                   <div className="pagination">
                     <button
                       type="button"

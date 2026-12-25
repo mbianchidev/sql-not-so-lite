@@ -12,6 +12,7 @@
     "postinstall": "node scripts/patch-typescript-eslint.js"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "monaco-editor": "^0.58.0",

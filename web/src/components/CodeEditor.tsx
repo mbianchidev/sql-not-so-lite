@@ -18,28 +18,28 @@ function prepareEditor() {
       base: 'vs-dark',
       inherit: true,
       rules: [
-        { token: 'keyword', foreground: 'A6D5BC' },
-        { token: 'comment', foreground: '98A2AD' },
-        { token: 'string', foreground: 'E1BC83' },
-        { token: 'number', foreground: 'B7BFE4' },
+        { token: 'keyword', foreground: 'FFD02E' },
+        { token: 'comment', foreground: '93A8B5' },
+        { token: 'string', foreground: '7DDBA3' },
+        { token: 'number', foreground: '86CDF2' },
       ],
       colors: {
-        'editor.background': '#151719',
-        'editor.foreground': '#EFF2F4',
-        'editorLineNumber.foreground': '#98A2AD',
-        'editor.lineHighlightBackground': '#1B1D20',
-        'editor.selectionBackground': '#334C40',
-        'editorCursor.foreground': '#A6D5BC',
+        'editor.background': '#0D1A23',
+        'editor.foreground': '#F1F6F8',
+        'editorLineNumber.foreground': '#93A8B5',
+        'editor.lineHighlightBackground': '#12232E',
+        'editor.selectionBackground': '#24506A',
+        'editorCursor.foreground': '#FFD02E',
       },
     });
     monaco.editor.defineTheme('sqnsl-light', {
       base: 'vs',
       inherit: true,
       rules: [
-        { token: 'keyword', foreground: '296B4C' },
-        { token: 'comment', foreground: '5B6872' },
+        { token: 'keyword', foreground: '0B5C86', fontStyle: 'bold' },
+        { token: 'comment', foreground: '516673' },
       ],
-      colors: { 'editor.background': '#FFFFFF', 'editor.foreground': '#192127' },
+      colors: { 'editor.background': '#FFFFFF', 'editor.foreground': '#0E202B' },
     });
     loader.config({ monaco });
   }).catch((err: unknown) => {
@@ -99,7 +99,7 @@ export function CodeEditor({ value, onChange, onExecute, darkMode, height = 'var
             fontFamily: 'SFMono-Regular, Consolas, Liberation Mono, monospace',
             lineHeight: 24,
             lineNumbers: 'on',
-            padding: { top: 20, bottom: 20 },
+            padding: { top: 14, bottom: 14 },
             scrollBeyondLastLine: false,
             wordWrap: 'on',
             automaticLayout: true,

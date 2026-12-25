@@ -42,7 +42,7 @@ An open browser tab still runs the old GUI after an update and asks you to reloa
 
 ## Postpone or turn off updates
 
-Open **Updates** in the GUI header to see the installed version, progress, and errors. There you can install now, postpone for 24 hours, or turn automatic installation off. The choice survives restarts.
+Open **Updates** at the bottom of the GUI sidebar (in the top bar on small screens) to see the installed version, progress, and errors. There you can install now, postpone for 24 hours, or turn automatic installation off. The choice survives restarts.
 
 To turn updates off in the configuration, set `updates.enabled = false` or `SQNSL_AUTO_UPDATE=false`. The daemon then makes no update requests unless you press **Check now**, and the GUI switch stays disabled.
 

@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { UpdateStatus } from '../api/client';
 import { BUSY_STATES, useUpdate } from '../hooks/useUpdate';
 import { formatBytes } from '../utils/format';
@@ -42,7 +43,7 @@ export function UpdatePanel() {
         <Icon name="download" />
         {attention && <span className="update-dot" aria-hidden="true" />}
       </button>
-      <dialog ref={dialog} className="update-dialog" aria-labelledby="update-title" onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      {createPortal(<dialog ref={dialog} className="update-dialog" aria-labelledby="update-title" onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="update-content">
           <header>
             <h2 id="update-title">Updates</h2>
@@ -84,7 +85,7 @@ export function UpdatePanel() {
           {status.last_update && <p className="update-note">Last updated from {status.last_update.from} to {status.last_update.to} on {formatTime(status.last_update.at)}.</p>}
           {status.checked_at && <p className="update-note">Last checked {formatTime(status.checked_at)}.</p>}
         </div>
-      </dialog>
+      </dialog>, document.body)}
     </>
   );
 }

@@ -190,6 +190,38 @@ test('filters discovery, preserves favorites, and opens the read-only inspector'
   await expect(page.getByRole('region', { name: 'Inspect inventory.sqlite', exact: true })).toBeHidden();
 });
 
+test('keeps every control inside the smallest supported screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Inspect inventory.sqlite', exact: true })).toBeVisible();
+  // The app clips overflow, so the page width alone would hide a cut-off control.
+  const clipped = () => page.locator('button, input, a, h1, h2').evaluateAll((elements) => elements
+    .filter((element) => element.getBoundingClientRect().right > window.innerWidth)
+    .map((element) => element.getAttribute('aria-label') ?? element.textContent));
+  expect(await clipped()).toEqual([]);
+  await page.getByRole('button', { name: 'Open database navigation', exact: true }).click();
+  await page.getByRole('button', { name: 'Open workbench_demo', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'workbench_demo', exact: true })).toBeVisible();
+  expect(await clipped()).toEqual([]);
+});
+
+test('sorts discovery by name, size and date in both directions', async ({ page, mock }) => {
+  Object.assign(mock.discovered[0], { size_bytes: 3 * 1024 ** 3, last_modified: '2026-01-02T00:00:00Z' });
+  Object.assign(mock.discovered[1], { size_bytes: 900, last_modified: '' });
+  await page.goto('/');
+  const names = page.getByRole('button', { name: /^Inspect / });
+  await expect(names).toHaveText([/^inventory/, /^events/, /^archive/]);
+  await page.getByRole('button', { name: 'Sort by database' }).click();
+  await expect(names).toHaveText([/^archive/, /^events/, /^inventory/]);
+  await page.getByRole('button', { name: 'Sort by size' }).click();
+  await expect(names).toHaveText([/^inventory/, /^archive/, /^events/]);
+  await page.getByRole('button', { name: 'Sort by size, descending' }).click();
+  await expect(names).toHaveText([/^events/, /^archive/, /^inventory/]);
+  await page.getByRole('button', { name: 'Sort by modified' }).click();
+  await expect(names).toHaveText([/^inventory/, /^archive/, /^events/]);
+  await expect(page.getByText('Unknown', { exact: true })).toBeVisible();
+});
+
 test('scans an explicit directory and preserves replication and snapshot actions', async ({ page, mock }) => {
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Directory to scan', exact: true }).fill('/fixtures/workspace');

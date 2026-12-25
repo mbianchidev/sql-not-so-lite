@@ -18,13 +18,13 @@ Start the daemon and open [http://localhost:9147](http://localhost:9147), or run
 4. Use **SQL Editor** for SQL with Monaco syntax highlighting and Ctrl+Enter/Cmd+Enter execution.
 5. Sort query results or export the returned rows as CSV or JSON.
 
-The workspace starts in **dark mode**, regardless of the operating system's theme. The header toggle saves your explicit light/dark preference in your browser and applies it to the SQL editors too. The footer shows the daemon's connection state and runtime statistics. **Updates** in the header shows the installed version and controls [automatic updates](updates.md).
+The workspace starts in **dark mode**, regardless of the operating system's theme. The theme button at the bottom of the sidebar saves your explicit light/dark preference in your browser and applies it to the SQL editors too. The daemon's connection state and runtime statistics are there too. **Updates**, next to the theme button, shows the installed version and controls [automatic updates](updates.md).
 
-The sidebar shows active/idle databases and expands the selected database's tables. On smaller screens, open it with the menu button; Escape closes it. Workspace tabs support arrow-key navigation.
+The sidebar shows active/idle databases and expands the selected database's tables. On smaller screens, open it with the menu button; Escape closes it. The theme and update buttons move to the top bar. Workspace tabs support arrow-key navigation.
 
 The schema editor can add fields and edit supported field names, types, nullability, and defaults. Editing rebuilds the table in one transaction while preserving column order, data, indexes, and triggers. Schemas with constraints the editor cannot safely reconstruct are rejected rather than silently weakened.
 
-The **Discovery** menu supports directory scans and search by name, path, repository, status, and database metadata. Star files and use **Favorites** to narrow the catalog. Select a file to open its read-only schema/table/SELECT inspector, then use **Back to databases** to return. Replication and stored snapshot/schema-history actions remain available.
+The **Discovery** menu supports directory scans and search by name, path, repository, status, and database metadata. Select a column heading to sort by name, size, or modification date. The plates beside each size show its scale: every added plate means a file roughly 16 times larger. Star files and use **Favorites** to narrow the catalog. Select a file to open its read-only schema/table/SELECT inspector, then use **Back to databases** to return. Replication and stored snapshot/schema-history actions remain available.
 
 The SQL editor and its worker are bundled with the application; editor startup does not require a third-party CDN.
 

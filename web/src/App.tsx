@@ -6,13 +6,15 @@ import { SqlEditor } from './components/SqlEditor';
 import { StatsPanel } from './components/StatsPanel';
 import { DiscoveredPanel } from './components/DiscoveredPanel';
 import { Icon } from './components/Icon';
+import { Logo } from './components/Logo';
+import { SizePlates } from './components/SizePlates';
 import { TabBar } from './components/TabBar';
 import { UpdatePanel } from './components/UpdatePanel';
 import { APIExposurePanel } from './components/APIExposurePanel';
 import { hasAdminToken, signOut } from './api/client';
 import { useDatabases, useSchema, useStats } from './hooks/useDatabase';
+import { useMobile } from './hooks/useMobile';
 import { useTheme } from './hooks/useTheme';
-import { formatBytes } from './utils/format';
 
 type DatabaseTab = 'browse' | 'schema' | 'query';
 type View = 'database' | 'discovered';
@@ -26,6 +28,7 @@ function App() {
   const [view, setView] = useState<View>('discovered');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedDiscoveredId, setSelectedDiscoveredId] = useState<number | null>(null);
+  const mobile = useMobile();
   const { darkMode, toggleTheme, error: themeError } = useTheme();
   const { databases, loading, error, refresh } = useDatabases();
   const { tables, loading: schemaLoading, error: schemaError, refresh: refreshSchema } = useSchema(selectedDb);
@@ -50,40 +53,35 @@ function App() {
   };
   const openDiscovery = () => { setView('discovered'); closeSidebar(); };
 
+  const themeLabel = darkMode ? 'Switch to light mode' : 'Switch to dark mode';
+  const utilities = (
+    <div className="utilities">
+      <UpdatePanel />
+      <a className="btn-icon" href="https://github.com/synctune-open/sql-not-so-lite/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" title="Documentation"><Icon name="help" /></a>
+      <button className="btn-icon" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}><Icon name={darkMode ? 'sun' : 'moon'} /></button>
+      {hasAdminToken() && <button className="btn-sm" onClick={signOut}>Sign out</button>}
+    </div>
+  );
+
   return (
     <div className="app">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <header className="app-header">
-        <button
-          className="btn-icon mobile-menu"
-          onClick={() => setSidebarOpen(true)}
-          aria-label="Open database navigation"
-          aria-haspopup="dialog"
-          aria-expanded={sidebarOpen}
-          aria-controls="database-navigation"
-        >
-          <Icon name="menu" />
-        </button>
-        <div className="logo">
-          <span className="logo-icon"><Icon name="database" /></span>
-          <h1>sql-not-so-lite</h1>
-        </div>
-        <div className="header-context">
-          <span>Workspace</span>
-          <Icon name="chevron-right" />
-          <strong>{view === 'discovered' ? 'Discovery' : selectedDb}</strong>
-        </div>
-        <div className="header-actions">
-          {hasAdminToken() && <button className="btn-sm" onClick={signOut}>Sign out</button>}
-          <UpdatePanel />
-          <a className="btn-icon" href="https://github.com/synctune-open/sql-not-so-lite/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" title="Documentation">
-            <Icon name="help" />
-          </a>
-          <button className="btn-icon theme-toggle" onClick={toggleTheme} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
-            <Icon name={darkMode ? 'sun' : 'moon'} />
+      {mobile && (
+        <header className="app-header">
+          <button
+            className="btn-icon"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open database navigation"
+            aria-haspopup="dialog"
+            aria-expanded={sidebarOpen}
+            aria-controls="database-navigation"
+          >
+            <Icon name="menu" />
           </button>
-        </div>
-      </header>
+          <Logo />
+          {utilities}
+        </header>
+      )}
 
       <div className="app-body">
         <DatabaseList
@@ -103,9 +101,11 @@ function App() {
           }}
           discoveryActive={view === 'discovered'}
           onOpenDiscovery={openDiscovery}
+          mobile={mobile}
           mobileOpen={sidebarOpen}
           onClose={closeSidebar}
           loading={loading}
+          footer={<><StatsPanel stats={stats} error={statsError} />{!mobile && utilities}</>}
         />
 
         <main id="main-content" className="main-panel" tabIndex={-1}>
@@ -116,9 +116,9 @@ function App() {
               <div className="workspace-heading">
                 <div>
                   <h2>{selectedDb}</h2>
-                  <p>{tables.length} tables <span aria-hidden="true">/</span> {formatBytes(database?.SizeBytes ?? 0)} <span aria-hidden="true">/</span> Managed database</p>
+                  <p className="facts"><SizePlates bytes={database?.SizeBytes ?? 0} /><span>{tables.length} table{tables.length === 1 ? '' : 's'}</span><span>Managed, read and write</span></p>
                 </div>
-                <div className="workspace-heading-actions"><span className="access-badge"><Icon name="database" /> Read &amp; write</span><button className="btn-sm" onClick={() => setShowAPI((current) => !current)} aria-expanded={showAPI}><Icon name="terminal" /> Expose API</button></div>
+                <button className="btn-sm" onClick={() => setShowAPI((current) => !current)} aria-expanded={showAPI}><Icon name="terminal" /> Expose API</button>
               </div>
               <TabBar<DatabaseTab>
                 id="database"
@@ -154,18 +154,17 @@ function App() {
                     {activeTab === 'browse' && !selectedTable && !schemaError && (
                       <section className="database-overview" aria-label="Database tables">
                         <div className="section-heading">
-                          <div><h3>Your tables</h3><p>Select a table to explore its data.</p></div>
+                          <h3>Tables</h3>
                           <button className="btn-primary" onClick={() => { setStartCreatingTable(true); setActiveTab('schema'); }}><Icon name="plus" /> New table</button>
                         </div>
                         {tables.length > 0 ? (
                           <div className="overview-table-list">
-                            <div className="overview-table-labels"><span>Table</span><span>Fields</span><span>Rows</span><span /></div>
+                            <div className="overview-table-labels"><span>Name</span><span>Fields</span><span>Rows</span></div>
                             {tables.map((table) => (
                               <button className="overview-table-row" key={table.Name} onClick={() => handleSelectTable(table.Name)}>
                                 <span><Icon name="table" />{table.Name}</span>
-                                <span>{table.Columns.length}</span>
+                                <span>{table.Columns.map((column) => column.Name).join(', ')}</span>
                                 <span>{table.RowCount.toLocaleString()}</span>
-                                <Icon name="chevron-right" />
                               </button>
                             ))}
                           </div>
@@ -183,14 +182,6 @@ function App() {
           </div>
         </main>
       </div>
-
-      <footer className="app-footer">
-        <span className={`connection-status ${statsError ? 'offline' : stats ? 'online' : ''}`} role="status" title={statsError ?? 'Local SQLite daemon'}>
-          <span className="status-dot" />
-          {statsError ? 'Daemon unavailable' : stats ? 'Daemon connected' : 'Connecting...'}
-        </span>
-        <StatsPanel stats={statsError ? null : stats} />
-      </footer>
     </div>
   );
 }
