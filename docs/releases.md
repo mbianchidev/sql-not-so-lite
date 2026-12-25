@@ -88,11 +88,11 @@ docker run --rm \
   -v "$HOME/example-databases:/scan:ro" \
   -e SQNSL_SCAN_ROOT=/scan \
   -e SQNSL_AUTH_TOKEN -e SQNSL_BIND_ADDRESS=0.0.0.0 \
-  ghcr.io/mbianchidev/sql-not-so-lite:0.1.1
+  ghcr.io/synctune-open/sql-not-so-lite:0.1.1
 ```
 
-Images up to `0.1.1` stay at `ghcr.io/mbianchidev/sql-not-so-lite`. Later releases
-publish only to `ghcr.io/synctune-open/sql-not-so-lite`.
+Images up to `0.1.1` are also at the old address, `ghcr.io/mbianchidev/sql-not-so-lite`.
+Later releases publish only to `ghcr.io/synctune-open/sql-not-so-lite`.
 
 The native binary is preferable for full desktop discovery. Containers only
 see mounted paths. Read-only source mounts support discovery, inspection, and
