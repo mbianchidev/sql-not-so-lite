@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/store"
+	"github.com/synctune-open/sql-not-so-lite/internal/store"
 )
 
 func setupTestService(t *testing.T) *DatabaseService {

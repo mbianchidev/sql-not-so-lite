@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/etcqlite"
-	"github.com/mbianchidev/sql-not-so-lite/internal/scanner"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/etcqlite"
+	"github.com/synctune-open/sql-not-so-lite/internal/scanner"
 )
 
 func (s *HTTPServer) initializeInspections() error {

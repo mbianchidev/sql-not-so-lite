@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
 	_ "modernc.org/sqlite"
 )
 

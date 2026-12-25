@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mbianchidev/sql-not-so-lite/internal/catalog"
-	"github.com/mbianchidev/sql-not-so-lite/internal/config"
+	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
+	"github.com/synctune-open/sql-not-so-lite/internal/config"
 )
 
 const fixtureAdminToken = "synthetic-admin-token-for-integration-tests"

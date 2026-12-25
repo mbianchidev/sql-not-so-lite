@@ -131,7 +131,7 @@ Do not confuse schema/diff helpers with continuous runtime schema history, or WA
 
 ## Contributing
 
-Search [existing issues](https://github.com/mbianchidev/sql-not-so-lite/issues) before reporting a bug or proposing a change. Include the environment, reproduction steps, expected behavior, and relevant logs without secrets or private database contents.
+Search [existing issues](https://github.com/synctune-open/sql-not-so-lite/issues) before reporting a bug or proposing a change. Include the environment, reproduction steps, expected behavior, and relevant logs without secrets or private database contents.
 
 Keep pull requests focused. Follow repository and any more-specific agent instructions, update the affected documentation, and run checks covering the change. Use synthetic fixtures for tests, examples, and screenshots; do not include real customer or personal data.
 

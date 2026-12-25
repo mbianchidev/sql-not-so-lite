@@ -12,7 +12,7 @@ test('generates verified downloads for all four supported platforms', () => {
   const formula = generateFormula(version, checksums)
   for (const [index, platform] of platforms.entries()) {
     assert.ok(formula.includes(
-      `https://github.com/mbianchidev/sql-not-so-lite/releases/download/v${version}/sql-not-so-lite_${version}_${platform}.tar.gz`,
+      `https://github.com/synctune-open/sql-not-so-lite/releases/download/v${version}/sql-not-so-lite_${version}_${platform}.tar.gz`,
     ))
     assert.ok(formula.includes(`sha256 "${String(index + 1).repeat(64)}"`))
   }

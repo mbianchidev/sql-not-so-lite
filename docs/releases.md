@@ -7,7 +7,7 @@
 The configured `vMAJOR.MINOR.PATCH` release workflow publishes the following
 artifacts, available starting with `v0.0.3`. The older `v0.0.1` and `v0.0.2`
 releases are source-only; check
-[actual release assets](https://github.com/mbianchidev/sql-not-so-lite/releases)
+[actual release assets](https://github.com/synctune-open/sql-not-so-lite/releases)
 before using package, archive, or published-image instructions.
 
 | Platform | Architectures | Artifacts |
@@ -37,7 +37,7 @@ same release. For example:
 ```bash
 VERSION=0.0.3
 ARCHIVE="sql-not-so-lite_${VERSION}_darwin_arm64.tar.gz"
-gh release download "v$VERSION" --repo mbianchidev/sql-not-so-lite \
+gh release download "v$VERSION" --repo synctune-open/sql-not-so-lite \
   --pattern "$ARCHIVE" --pattern checksums.txt
 grep "  $ARCHIVE$" checksums.txt | shasum -a 256 -c -
 tar -xzf "$ARCHIVE"
@@ -88,8 +88,11 @@ docker run --rm \
   -v "$HOME/example-databases:/scan:ro" \
   -e SQNSL_SCAN_ROOT=/scan \
   -e SQNSL_AUTH_TOKEN -e SQNSL_BIND_ADDRESS=0.0.0.0 \
-  ghcr.io/mbianchidev/sql-not-so-lite:0.0.3
+  ghcr.io/mbianchidev/sql-not-so-lite:0.1.1
 ```
+
+Images up to `0.1.1` stay at `ghcr.io/mbianchidev/sql-not-so-lite`. Later releases
+publish only to `ghcr.io/synctune-open/sql-not-so-lite`.
 
 The native binary is preferable for full desktop discovery. Containers only
 see mounted paths. Read-only source mounts support discovery, inspection, and

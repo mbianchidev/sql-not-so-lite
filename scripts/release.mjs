@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
-const repository = 'mbianchidev/sql-not-so-lite'
+const repository = 'synctune-open/sql-not-so-lite'
 const repoAPI = `repos/${repository}`
 const stableVersion = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const hash = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
@@ -237,7 +237,7 @@ class Release {
     const release = matches[0] ?? null
     let packages
     try {
-      packages = await this.items('users/mbianchidev/packages?package_type=container&per_page=100')
+      packages = await this.items('orgs/synctune-open/packages?package_type=container&per_page=100')
     } catch (cause) {
       throw new Error(cause.status === 401 || cause.status === 403 ?
         'Cannot inventory GHCR safely. The gh token needs read:packages.' :
@@ -248,7 +248,7 @@ class Release {
       throw new Error('GHCR package belongs to another source repository; refusing publication.')
     }
     const images = pkg ? await this.items(
-      'users/mbianchidev/packages/container/sql-not-so-lite/versions?per_page=100',
+      'orgs/synctune-open/packages/container/sql-not-so-lite/versions?per_page=100',
     ) : []
     for (const image of images) {
       if (!Array.isArray(image.metadata?.container?.tags)) throw new Error('Invalid GHCR tag inventory')
@@ -374,10 +374,10 @@ class Release {
     this.state.commit = await this.git('rev-parse', '--verify', 'HEAD^{commit}')
     await this.cleanCheckout()
     const urls = (await this.git('config', '--get-all', 'remote.origin.url')).split('\n')
-    const allowed = ['git@github.com:mbianchidev/sql-not-so-lite.git',
-      'https://github.com/mbianchidev/sql-not-so-lite.git',
-      'https://github.com/mbianchidev/sql-not-so-lite',
-      'ssh://git@github.com/mbianchidev/sql-not-so-lite.git']
+    const allowed = ['git@github.com:synctune-open/sql-not-so-lite.git',
+      'https://github.com/synctune-open/sql-not-so-lite.git',
+      'https://github.com/synctune-open/sql-not-so-lite',
+      'ssh://git@github.com/synctune-open/sql-not-so-lite.git']
     if (urls.length !== 1 || !allowed.includes(urls[0])) throw new Error(`origin must be ${repository} on github.com`)
     const pushURLs = await this.command('git', ['config', '--get-all', 'remote.origin.pushurl'], { allow: [1] })
     if (pushURLs && !allowed.includes(pushURLs)) throw new Error('origin has a different push destination; refusing release.')

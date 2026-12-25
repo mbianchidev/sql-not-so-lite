@@ -1,4 +1,4 @@
-module github.com/mbianchidev/sql-not-so-lite
+module github.com/synctune-open/sql-not-so-lite
 
 go 1.27.3
 

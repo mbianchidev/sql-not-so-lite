@@ -37,7 +37,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const [path, dist] = process.argv.slice(2)
 const formula = readFileSync(path, 'utf8').replace(
-  /https:\/\/github\.com\/mbianchidev\/sql-not-so-lite\/releases\/download\/[^/]+\/([^"]+)/g,
+  /https:\/\/github\.com\/synctune-open\/sql-not-so-lite\/releases\/download\/[^/]+\/([^"]+)/g,
   (_, filename) => pathToFileURL(join(dist, filename)).href,
 )
 writeFileSync(path, formula)

@@ -4,7 +4,7 @@
 
 A SQLite workspace with searchable navigation, schema editing, and local SQL tools.
 
-[Documentation](docs/README.md) | [Issues](https://github.com/mbianchidev/sql-not-so-lite/issues) | [Releases](https://github.com/mbianchidev/sql-not-so-lite/releases)
+[Documentation](docs/README.md) | [Issues](https://github.com/synctune-open/sql-not-so-lite/issues) | [Releases](https://github.com/synctune-open/sql-not-so-lite/releases)
 
 ![Schema viewer and column editor in the sql-not-so-lite web interface](docs/images/schema-view.png)
 
