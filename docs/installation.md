@@ -102,7 +102,7 @@ On macOS, installation loads a launchd agent that starts on login. On Linux, it 
 systemctl --user start sqnsl
 ```
 
-Do not run a foreground daemon and a service on the same ports. `sqnsl uninstall` removes this service integration, not your database files. Replacing the installed binary requires restarting the service.
+Do not run a foreground daemon and a service on the same ports. `sqnsl uninstall` removes this service integration, not your database files. Release builds [update themselves](updates.md). If you replace a source build by hand, restart the service.
 
 Foreground logs go to stderr. The macOS launchd definition redirects output to `~/.sql-not-so-lite/sqnsl.log`; the Linux user unit uses the journal. Changing `logging.file` in TOML does not redirect foreground logging.
 
@@ -121,7 +121,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now sqnsl
 ```
 
-Use only one service manager: Homebrew services, the packaged Linux unit, or `sqnsl install`. See [release installation and upgrades](releases.md) for archive checksums, package behavior, and removal.
+Use only one service manager: Homebrew services, the packaged Linux unit, or `sqnsl install`. New releases install [automatically](updates.md); Linux packages need a one-time setup command. See [release installation and upgrades](releases.md) for archive checksums, package behavior, and removal.
 
 ## Docker from source
 

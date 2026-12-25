@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -22,6 +23,7 @@ import (
 	"github.com/synctune-open/sql-not-so-lite/internal/scanner"
 	"github.com/synctune-open/sql-not-so-lite/internal/schema"
 	"github.com/synctune-open/sql-not-so-lite/internal/server"
+	"github.com/synctune-open/sql-not-so-lite/internal/update"
 )
 
 var rootCmd = &cobra.Command{
@@ -57,12 +59,7 @@ var startCmd = &cobra.Command{
 			return fmt.Errorf("failed to load config: %w", err)
 		}
 
-		d, err := daemon.New(cfg)
-		if err != nil {
-			return fmt.Errorf("failed to create daemon: %w", err)
-		}
-
-		return d.Run()
+		return daemon.Serve(cfg, updateSource())
 	},
 }
 
@@ -214,6 +211,9 @@ var configCmd = &cobra.Command{
 		fmt.Printf("\n[logging]\n")
 		fmt.Printf("  level = %q\n", cfg.Log.Level)
 		fmt.Printf("  file  = %q\n", cfg.Log.File)
+		fmt.Printf("\n[updates]\n")
+		fmt.Printf("  enabled = %t\n", cfg.Updates.Enabled)
+		fmt.Printf("  check_interval = %q\n", cfg.Updates.CheckInterval)
 		fmt.Printf("\n[etcqlite]\n")
 		fmt.Printf("  enabled = %t\n", cfg.Etcqlite.Enabled)
 		fmt.Printf("  endpoint = %q\n", cfg.Etcqlite.Endpoint)
@@ -281,6 +281,56 @@ var versionCmd = &cobra.Command{
 	Short: "Print version",
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Printf("sql-not-so-lite %s\n", server.Version)
+	},
+}
+
+func updateSource() *update.Source {
+	cache := filepath.Join(filepath.Dir(config.ConfigPath()), "sigstore")
+	// The packaged system service has no home directory, only a state directory.
+	if directory := os.Getenv("STATE_DIRECTORY"); directory != "" {
+		cache = filepath.Join(directory, "sigstore")
+	}
+	return update.NewSource(update.SigstoreVerifier(cache))
+}
+
+var updateCmd = &cobra.Command{
+	Use:   "update",
+	Short: "Install a new release of a deb or rpm package (needs root)",
+	Long: "Installs the newest stable release over a deb or rpm installation.\n" +
+		"Other installations are updated by the running daemon.\n" +
+		"To run this automatically: " + update.EnableTimerCommand,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		source := updateSource()
+		if check, _ := cmd.Flags().GetBool("check"); check {
+			latest, available, err := update.Check(ctx, source, server.Version)
+			if err != nil {
+				return err
+			}
+			if available {
+				fmt.Printf("Version %s is available (installed: %s)\n", latest, server.Version)
+			} else {
+				fmt.Printf("No update available (installed: %s, latest: %s)\n", server.Version, latest)
+			}
+			return nil
+		}
+		installed, err := update.Detect(ctx, server.Version)
+		if err != nil {
+			return err
+		}
+		version, err := update.UpgradePackage(ctx, source, installed, server.Version)
+		if err != nil {
+			return err
+		}
+		if version == "" {
+			fmt.Printf("Already up to date (%s)\n", server.Version)
+			return nil
+		}
+		fmt.Printf("Updated from %s to %s. Running daemons restart themselves within a minute.\n", server.Version, version)
+		return nil
 	},
 }
 
@@ -754,6 +804,7 @@ var transitionsCmd = &cobra.Command{
 func init() {
 	startCmd.Flags().BoolP("daemon", "d", false, "Run in background")
 	configCmd.AddCommand(configInitCmd)
+	updateCmd.Flags().Bool("check", false, "Only report whether a new release is available")
 
 	restoreCmd.Flags().IntP("version", "v", 0, "Specific snapshot version to restore")
 	restoreCmd.Flags().String("to", "", "Alternate restore target path")
@@ -769,6 +820,7 @@ func init() {
 	rootCmd.AddCommand(installCmd)
 	rootCmd.AddCommand(uninstallCmd)
 	rootCmd.AddCommand(versionCmd)
+	rootCmd.AddCommand(updateCmd)
 	rootCmd.AddCommand(scanCmd)
 	rootCmd.AddCommand(discoveredCmd)
 	rootCmd.AddCommand(replicateCmd)

@@ -9,11 +9,14 @@ import (
 	"time"
 
 	pb "github.com/synctune-open/sql-not-so-lite/api/proto"
+	"github.com/synctune-open/sql-not-so-lite/internal/activity"
 	"github.com/synctune-open/sql-not-so-lite/internal/catalog"
 	"github.com/synctune-open/sql-not-so-lite/internal/config"
 	"github.com/synctune-open/sql-not-so-lite/internal/service"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
+	"google.golang.org/grpc/status"
 )
 
 var Version = "dev"
@@ -26,6 +29,8 @@ type GRPCServer struct {
 	port      int
 	catalog   *catalog.Catalog
 	cfg       *config.Config
+	gate      *activity.Gate
+	listening chan struct{}
 }
 
 func NewGRPCServer(svc *service.DatabaseService, port int, cat *catalog.Catalog, cfg *config.Config) *GRPCServer {
@@ -34,8 +39,15 @@ func NewGRPCServer(svc *service.DatabaseService, port int, cat *catalog.Catalog,
 		port:      port,
 		startTime: time.Now(),
 		catalog:   cat, cfg: cfg,
+		listening: make(chan struct{}),
 	}
 }
+
+// SetGate makes every call count as activity that a restart waits for.
+func (s *GRPCServer) SetGate(gate *activity.Gate) { s.gate = gate }
+
+// Listening is closed once the server accepts connections.
+func (s *GRPCServer) Listening() <-chan struct{} { return s.listening }
 
 func (s *GRPCServer) Start() error {
 	settings := serverSettings(s.cfg)
@@ -51,15 +63,37 @@ func (s *GRPCServer) Start() error {
 
 	s.server = s.handler()
 	log.Printf("gRPC server listening on %s", lis.Addr())
+	close(s.listening)
 	return s.server.Serve(lis)
 }
 
 func (s *GRPCServer) handler() *grpc.Server {
 	settings := serverSettings(s.cfg)
-	result := grpc.NewServer(grpc.UnaryInterceptor(adminUnary(settings.AuthToken)), grpc.StreamInterceptor(adminStream(settings.AuthToken)))
+	result := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(adminUnary(settings.AuthToken), s.activityUnary),
+		grpc.ChainStreamInterceptor(adminStream(settings.AuthToken), s.activityStream),
+	)
 	pb.RegisterSqlNotSoLiteServer(result, s)
 	reflection.Register(result)
 	return result
+}
+
+var errRestarting = status.Error(codes.Unavailable, "restarting to apply an update; try again in a few seconds")
+
+func (s *GRPCServer) activityUnary(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	if !s.gate.Enter() {
+		return nil, errRestarting
+	}
+	defer s.gate.Exit()
+	return handler(ctx, req)
+}
+
+func (s *GRPCServer) activityStream(srv any, stream grpc.ServerStream, _ *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	if !s.gate.Enter() {
+		return errRestarting
+	}
+	defer s.gate.Exit()
+	return handler(srv, stream)
 }
 
 func (s *GRPCServer) Stop() {

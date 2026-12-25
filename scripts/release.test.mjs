@@ -918,7 +918,8 @@ test('delayed workflow registration still selects only the new tag run', async t
 })
 
 for (const [name, options] of [
-  ['missing required release assets', { missingAssets: true }],
+  ['missing release checksums', { missingAssets: 'checksums.txt' }],
+  ['missing release signature', { missingAssets: 'checksums.txt.sigstore.json' }],
   ['only a partial architecture image, not the canonical version image', { partialImageOnly: true }],
 ]) {
   test(`a successful workflow with ${name} is not reported as a verified release`, async t => {

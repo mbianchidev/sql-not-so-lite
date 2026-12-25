@@ -49,6 +49,7 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
   const [editingColumn, setEditingColumn] = useState<string | null>(null);
   const [columnEdit, setColumnEdit] = useState<ColumnDefinition>(emptyColumn);
   const [showCreateTable, setShowCreateTable] = useState(startCreating);
+  const creating = showCreateTable || tables.length === 0;
 
   const save = async (action: () => Promise<unknown>, afterSave: () => void) => {
     setSaving(true);
@@ -154,15 +155,27 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
   return (
     <div className="schema-viewer">
       <div className="schema-tables">
-        <div className="section-heading"><h3>Tables <span className="row-count">{tables.length}</span></h3><button className="btn-sm" onClick={() => setShowCreateTable((current) => !current)} aria-label="New table" aria-expanded={showCreateTable || tables.length === 0}><Icon name="plus" /> New table</button></div>
-        {(showCreateTable || tables.length === 0) && (
-        <div className="schema-form create-table-form">
-          <div className="schema-form-heading">
-            <div>
-              <h4>Create table</h4>
-              <p>Define the fields before creating it.</p>
-            </div>
-          </div>
+        <div className="section-heading"><h3>Tables <span className="row-count">{tables.length}</span></h3><button className="btn-sm" onClick={() => setShowCreateTable((current) => !current)} aria-label="New table" aria-expanded={creating}><Icon name="plus" /> New table</button></div>
+        <ul className="table-list">
+          {tables.map((t) => (
+            <li
+              key={t.Name}
+              className={`table-item ${selectedTable === t.Name ? 'active' : ''}`}
+            >
+              <button onClick={() => { setShowCreateTable(false); onSelectTable(t.Name); }} aria-current={selectedTable === t.Name ? 'true' : undefined}><span className="table-name">{t.Name}</span><span className="row-count">{t.RowCount.toLocaleString()} rows</span></button>
+            </li>
+          ))}
+          {tables.length === 0 && (
+            <li className="table-item empty">No tables</li>
+          )}
+        </ul>
+      </div>
+
+      <div className="schema-details">
+        {error && <div className="error-msg" role="alert">{error}</div>}
+        {creating ? (
+        <div className="create-table-form">
+          <h3>Create table</h3>
           <input
             value={newTableName}
             onChange={(event) => setNewTableName(event.target.value)}
@@ -238,39 +251,11 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
             </button>
           </div>
         </div>
-        )}
-        {error && <div className="error-msg" role="alert">{error}</div>}
-        <ul className="table-list">
-          {tables.map((t) => (
-            <li
-              key={t.Name}
-              className={`table-item ${selectedTable === t.Name ? 'active' : ''}`}
-            >
-              <button onClick={() => onSelectTable(t.Name)} aria-current={selectedTable === t.Name ? 'true' : undefined}><Icon name="table" /><span className="table-name">{t.Name}</span><span className="row-count">{t.RowCount} rows</span></button>
-            </li>
-          ))}
-          {tables.length === 0 && (
-            <li className="table-item empty">No tables</li>
-          )}
-        </ul>
-      </div>
-
-      {selected && (
-        <div className="schema-details">
+        ) : selected ? (
+          <>
           <h3>{selected.Name}</h3>
 
           <div className="schema-section">
-            <h4>Columns</h4>
-            <div className="schema-form schema-form-inline">
-              <ColumnForm value={newColumn} onChange={setNewColumn} disabled={saving} labelPrefix="New field" />
-              <button
-                className="btn-sm"
-                onClick={handleAddColumn}
-                disabled={saving || !newColumn.Name.trim()}
-              >
-                Add field
-              </button>
-            </div>
             <table className="schema-table">
               <thead>
                 <tr>
@@ -315,7 +300,7 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
                     <td className="col-name">{col.Name}</td>
                     <td className="col-type-badge">{col.Type}</td>
                     <td>{col.Nullable ? 'Yes' : 'No'}</td>
-                    <td className="col-default">{col.DefaultValue || 'None'}</td>
+                    <td className={col.DefaultValue ? 'col-default' : 'null-val'}>{col.DefaultValue || 'None'}</td>
                     <td>{col.PrimaryKey && <><Icon name="key" /><span className="sr-only">Primary key</span></>}</td>
                     <td>
                       <button
@@ -332,6 +317,16 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
                 ))}
               </tbody>
             </table>
+            <div className="add-field-form">
+              <ColumnForm value={newColumn} onChange={setNewColumn} disabled={saving} labelPrefix="New field" />
+              <button
+                className="btn-sm"
+                onClick={handleAddColumn}
+                disabled={saving || !newColumn.Name.trim()}
+              >
+                Add field
+              </button>
+            </div>
           </div>
 
           {selected.Indexes && selected.Indexes.length > 0 && (
@@ -357,8 +352,9 @@ export function SchemaViewer({ dbName, tables, selectedTable, onSelectTable, onS
               </table>
             </div>
           )}
-        </div>
-      )}
+          </>
+        ) : <p className="schema-hint">Select a table to see and edit its fields.</p>}
+      </div>
     </div>
   );
 }

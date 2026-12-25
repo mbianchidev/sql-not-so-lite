@@ -6,7 +6,7 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#151719' : '#f6f7f8');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#0d1a23' : '#ffffff');
   }, [darkMode]);
 
   useEffect(() => {

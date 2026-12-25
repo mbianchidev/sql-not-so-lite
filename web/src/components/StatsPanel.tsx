@@ -3,33 +3,25 @@ import { formatBytes, formatUptime } from '../utils/format';
 
 interface Props {
   stats: StatsInfo | null;
+  error: string | null;
 }
 
-export function StatsPanel({ stats }: Props) {
-  if (!stats) return null;
-
+export function StatsPanel({ stats, error }: Props) {
   return (
     <div className="stats-panel">
-      <div className="stat">
-        <span className="stat-label">Version</span>
-        <span className="stat-value">{stats.version}</span>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Uptime</span>
-        <span className="stat-value">{formatUptime(stats.uptime_seconds)}</span>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Active DBs</span>
-        <span className="stat-value">{stats.active_databases}</span>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Memory</span>
-        <span className="stat-value">{formatBytes(stats.memory_alloc)}</span>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Goroutines</span>
-        <span className="stat-value">{stats.goroutines}</span>
-      </div>
+      <span className={`connection-status ${error ? 'offline' : stats ? 'online' : ''}`} role="status" title={error ?? 'Local SQLite daemon'}>
+        <span className="status-dot" />
+        {error ? 'Daemon unavailable' : stats ? 'Daemon connected' : 'Connecting...'}
+      </span>
+      {stats && !error && (
+        <dl>
+          <div><dt>Version</dt><dd>{stats.version}</dd></div>
+          <div><dt>Uptime</dt><dd>{formatUptime(stats.uptime_seconds)}</dd></div>
+          <div><dt>Open databases</dt><dd>{stats.active_databases}</dd></div>
+          <div><dt>Memory</dt><dd>{formatBytes(stats.memory_alloc)}</dd></div>
+          <div><dt>Goroutines</dt><dd>{stats.goroutines}</dd></div>
+        </dl>
+      )}
     </div>
   );
 }

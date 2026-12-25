@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import type { ColumnDefinition, DBInfo, EditColumnRequest, EtcqliteInspection, QueryResult, RawDiscoveredDB, TableInfo } from '../src/api/client';
+import type { ColumnDefinition, DBInfo, EditColumnRequest, EtcqliteInspection, QueryResult, RawDiscoveredDB, TableInfo, UpdateAction, UpdateStatus } from '../src/api/client';
 
 export const inventory: TableInfo = {
   Name: 'inventory',
@@ -42,6 +42,11 @@ export function createMockState() {
     fieldEdits: [] as EditColumnRequest[],
     scans: [] as string[][],
     restores: [] as number[],
+    update: {
+      state: 'idle', method: 'portable', current_version: '1.0.0', latest_version: '1.0.0',
+      automatic: true, configurable: true, can_install: true, checked_at: '2026-01-01T00:00:00Z',
+    } as UpdateStatus,
+    updateActions: [] as UpdateAction[],
     failures: new Map<string, string>(),
     unexpected: [] as string[],
   };
@@ -133,6 +138,15 @@ export async function mockApi(page: Page, state = createMockState()) {
       state.discovered = state.discovered.filter((entry) => entry.id !== database.id);
       state.discovered.push(database);
       return respond(database, current ? 200 : 201);
+    }
+    if (path === '/api/update') {
+      if (method === 'POST') {
+        const { action } = request.postDataJSON() as { action: UpdateAction };
+        state.updateActions.push(action);
+        if (action === 'pause' || action === 'resume') state.update.automatic = action === 'resume';
+        if (action === 'defer') state.update.deferred_until = '2026-01-02T00:00:00Z';
+      }
+      return respond(state.update, method === 'POST' ? 202 : 200);
     }
     if (path === '/api/stats') {
       return respond({ version: 'test', uptime_seconds: 7380, active_databases: 1, memory_alloc: 12582912, memory_sys: 25165824, goroutines: 8 });

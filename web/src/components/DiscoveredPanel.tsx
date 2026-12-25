@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api, type DiscoveredDB, type EtcqliteInspection, type EtcqliteStatus } from '../api/client';
 import { DiscoveredInspector } from './DiscoveredInspector';
 import { Icon } from './Icon';
-import { formatBytes, formatInspectionState } from '../utils/format';
+import { SizePlates } from './SizePlates';
+import { formatDay, formatInspectionState } from '../utils/format';
 
 interface Props {
   selectedId: number | null;
@@ -18,7 +19,20 @@ const PRIORITY_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+function directoryOf(db: DiscoveredDB): string {
+  const file = `/${db.Name}`;
+  return db.SourcePath.endsWith(file) ? db.SourcePath.slice(0, -file.length) || '/' : db.SourcePath;
+}
+
 const DEFAULT_SCAN_PATH = '~/';
+
+type SortKey = 'name' | 'size' | 'modified';
+
+const COMPARE: Record<SortKey, (a: DiscoveredDB, b: DiscoveredDB) => number> = {
+  name: (a, b) => a.Name.localeCompare(b.Name, undefined, { numeric: true }),
+  size: (a, b) => b.SizeBytes - a.SizeBytes,
+  modified: (a, b) => (Date.parse(b.LastModified) || 0) - (Date.parse(a.LastModified) || 0),
+};
 
 function statusClass(status: string, isReplica: boolean, available: boolean, inspection?: EtcqliteInspection): string {
   if (inspection) {
@@ -61,6 +75,7 @@ export function DiscoveredPanel({ selectedId, onSelect, darkMode }: Props) {
   const [scanPath, setScanPath] = useState(DEFAULT_SCAN_PATH);
   const [searchQuery, setSearchQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sort, setSort] = useState<{ key: SortKey; reversed: boolean } | null>(null);
   const [etcqlite, setEtcqlite] = useState<EtcqliteStatus | null>(null);
   const [metadataConsent, setMetadataConsent] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -258,7 +273,7 @@ export function DiscoveredPanel({ selectedId, onSelect, darkMode }: Props) {
 
   const filteredDatabases = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
-    return databases.filter((db) => (!favoritesOnly || db.Favorite) && (!query || [
+    const matches = databases.filter((db) => (!favoritesOnly || db.Favorite) && (!query || [
       db.Name,
       db.SourcePath,
       db.GitHubRepo,
@@ -275,29 +290,59 @@ export function DiscoveredPanel({ selectedId, onSelect, darkMode }: Props) {
       db.Inspection?.cluster_id,
       db.Inspection?.member_id,
     ].some((value) => value?.toLocaleLowerCase().includes(query))));
-  }, [databases, searchQuery, favoritesOnly]);
+    if (!sort) return matches;
+    return matches.sort((x, y) => (COMPARE[sort.key](x, y) || x.ID - y.ID) * (sort.reversed ? -1 : 1));
+  }, [databases, searchQuery, favoritesOnly, sort]);
 
   const selected = databases.find((db) => db.ID === selectedId) ?? null;
   const isFiltering = searchQuery.trim().length > 0;
 
+  const sortButton = (key: SortKey, label: string) => {
+    const active = sort?.key === key;
+    const ascending = (key === 'name') !== (active && sort.reversed);
+    return (
+      <button className={active ? 'active' : ''} onClick={() => setSort({ key, reversed: active && !sort.reversed })} aria-label={`Sort by ${label.toLowerCase()}${active ? ascending ? ', ascending' : ', descending' : ''}`} aria-pressed={active}>
+        {label}{active && <Icon name={ascending ? 'arrow-up' : 'arrow-down'} />}
+      </button>
+    );
+  };
+
+  const status = (db: DiscoveredDB) => {
+    const state = statusClass(db.Status, db.IsReplica, db.Available, db.Inspection);
+    return <span className={`discovered-status-label ${state}`}><span className="status-dot" />{statusLabel(db.Status, db.IsReplica, db.Available, db.Inspection)}</span>;
+  };
+
+  const actions = (db: DiscoveredDB, detailed = false) => {
+    const disabled = actionLoading === db.ID;
+    return (
+      <div className="discovered-item-actions">
+        {db.Available && !db.Inspection && !db.IsReplica && (db.Status === 'discovered' || db.Status === 'paused' || db.Status === 'error') && (
+          <button className="btn-sm" onClick={() => void handleReplicate(db.ID)} disabled={disabled} aria-label={db.Status === 'paused' ? `Resume replication of ${db.Name}` : `Replicate ${db.Name}`}><Icon name={db.Status === 'error' ? 'refresh' : 'play'} />{db.Status === 'paused' ? 'Resume' : db.Status === 'error' ? 'Retry' : 'Replicate'}</button>
+        )}
+        {!db.Inspection && db.Status === 'replicating' && (
+          <button className="btn-sm" onClick={() => void handleStop(db.ID)} disabled={disabled} aria-label={`Stop replication of ${db.Name}`}><Icon name="pause" /> Stop</button>
+        )}
+        {db.Available && !db.Inspection && (db.Status === 'replicating' || db.Status === 'paused') && (
+          <button className="btn-sm" onClick={() => void handleRestore(db.ID, db.Name)} disabled={disabled} aria-label={`Restore ${db.Name}`}><Icon name="history" /> Restore</button>
+        )}
+        <button className={detailed ? 'btn-sm' : 'btn-danger-sm'} onClick={() => void handleRemove(db.ID, db.Name)} disabled={disabled} aria-label={`Remove ${db.Name} from catalog`} title="Remove from catalog"><Icon name="close" />{detailed && 'Remove'}</button>
+      </div>
+    );
+  };
+
   return (
     <div className="discovered-panel">
       <div className="page-heading">
-        <div><h2>Discovery</h2><p>Your SQLite files, right where they belong.</p></div>
-        <button className="btn-sm" onClick={refresh} disabled={loading} aria-label="Refresh discovered databases"><Icon name="refresh" /> Refresh</button>
-      </div>
-
-      <div className="scan-strip">
-        <div className="scan-description"><Icon name="folder" /><div><strong>Find a database</strong><span>Scan a directory without moving your files.</span></div></div>
-        <form className="scan-path-input" onSubmit={(event) => { event.preventDefault(); void handleScan(); }}>
+        <h2>Discovery</h2>
+        <form className="scan-form" onSubmit={(event) => { event.preventDefault(); void handleScan(); }}>
           <input type="text" value={scanPath} onChange={(event) => setScanPath(event.target.value)} placeholder="/path/to/databases" aria-label="Directory to scan" disabled={scanning} required />
           <button className="btn-primary" type="submit" disabled={scanning || !scanPath.trim()}><Icon name="search" />{scanning ? 'Scanning...' : 'Scan directory'}</button>
         </form>
       </div>
 
       {etcqlite?.enabled && !etcqlite.database && (
-        <section className="scan-strip etcqlite-connection" aria-labelledby="etcqlite-connect-heading">
-          <div className="scan-description"><Icon name="lock" /><div><strong id="etcqlite-connect-heading">Etcqlite read-only inspection</strong><span>{etcqlite.endpoint}</span><span>Fetch a private metadata projection. Never opens the internal store or creates a recovery backup.</span></div></div>
+        <section className="etcqlite-connection" aria-labelledby="etcqlite-connect-heading">
+          <div><strong id="etcqlite-connect-heading">Etcqlite read-only inspection</strong><span>{etcqlite.endpoint}</span><span>Fetch a private metadata projection. Never opens the internal store or creates a recovery backup.</span></div>
           <form className="inspection-consent" onSubmit={(event) => { event.preventDefault(); void connectEtcqlite(); }}>
             <label><input type="checkbox" checked={metadataConsent} onChange={(event) => setMetadataConsent(event.target.checked)} disabled={connecting} required /> I consent to metadata-only read-only inspection.</label>
             <button className="btn-primary" type="submit" disabled={!metadataConsent || connecting}><Icon name="lock" />{connecting ? 'Fetching projection...' : 'Inspect Etcqlite metadata'}</button>
@@ -318,45 +363,38 @@ export function DiscoveredPanel({ selectedId, onSelect, darkMode }: Props) {
           <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search files, paths, repositories..." aria-label="Search discovered databases" />
           {isFiltering && <button className="btn-icon" onClick={() => setSearchQuery('')} aria-label="Clear search"><Icon name="close" /></button>}
         </div>
+        <span className="catalog-count" role="status">{filteredDatabases.length} database{filteredDatabases.length === 1 ? '' : 's'}{isFiltering || favoritesOnly ? ` of ${databases.length}` : ''}</span>
+        <button className="btn-icon" onClick={refresh} disabled={loading} aria-label="Refresh discovered databases" title="Refresh"><Icon name="refresh" /></button>
       </div>
-      <div className="catalog-summary"><span role="status">{filteredDatabases.length} database{filteredDatabases.length === 1 ? '' : 's'}{isFiltering || favoritesOnly ? ` of ${databases.length}` : ''}</span><span><Icon name="lock" /> Read-only inspection</span></div>
       {loading && databases.length === 0 && <div className="loading" role="status">Loading discovered databases...</div>}
 
       <div className={`discovery-workspace ${selected ? 'has-selection' : ''}`}>
+      <div className="discovered-index">
+      {!selected && filteredDatabases.length > 0 && (
+        <div className="discovered-columns" role="group" aria-label="Sort databases">
+          {sortButton('name', 'Database')}{sortButton('size', 'Size')}<span>Source</span>{sortButton('modified', 'Modified')}<span>Status</span>
+        </div>
+      )}
       <ul className="discovered-list" aria-label="Discovered databases">
         {filteredDatabases.map((db) => (
           <li key={db.ID} className={`discovered-item ${selectedId === db.ID ? 'active' : ''} ${db.Available ? '' : 'missing'}`}>
-            <div className="discovered-item-main">
-              <button className="discovered-select" onClick={() => onSelect(selectedId === db.ID ? null : db.ID)} aria-label={`Inspect ${db.Name}`} aria-expanded={selectedId === db.ID} aria-controls={selectedId === db.ID ? 'discovered-inspector' : undefined}>
-                <span className="file-icon"><Icon name="database" /></span>
-                <span className="discovered-file"><strong>{db.Name}</strong><span className="discovered-path" title={db.SourcePath}>{db.SourcePath}</span></span>
-                <Icon name="chevron-right" />
-              </button>
-              <button type="button" className={`favorite-toggle btn-icon ${db.Favorite ? 'active' : ''}`} onClick={() => void handleFavorite(db.ID, !db.Favorite)} disabled={actionLoading === db.ID} aria-label={db.Favorite ? `Remove ${db.Name} from favorites` : `Add ${db.Name} to favorites`} title={db.Favorite ? 'Remove from favorites' : 'Add to favorites'}><Icon name="star" filled={db.Favorite} /></button>
-            </div>
-            <div className="discovered-item-details">
-              <span>{formatBytes(db.SizeBytes)}</span>
-              <span>SQLite {db.SQLiteVersion}</span>
-              <span className="journal-label">{db.JournalMode || 'Unknown journal'}</span>
-              <span className="priority-badge">{PRIORITY_LABELS[db.Priority] ?? db.Priority}</span>
-              {db.GitHubRepo && db.GitHubURL && <a className="github-link" href={db.GitHubURL} target="_blank" rel="noopener noreferrer">{db.GitHubRepo}<Icon name="arrow-up-right" /></a>}
-            </div>
+            <button type="button" className={`favorite-toggle btn-icon ${db.Favorite ? 'active' : ''}`} onClick={() => void handleFavorite(db.ID, !db.Favorite)} disabled={actionLoading === db.ID} aria-label={db.Favorite ? `Remove ${db.Name} from favorites` : `Add ${db.Name} to favorites`} title={db.Favorite ? 'Remove from favorites' : 'Add to favorites'}><Icon name="star" filled={db.Favorite} /></button>
+            <button className="discovered-select" onClick={() => onSelect(selectedId === db.ID ? null : db.ID)} aria-label={`Inspect ${db.Name}`} aria-expanded={selectedId === db.ID} aria-controls={selectedId === db.ID ? 'discovered-inspector' : undefined}>
+              <strong>{db.Name}</strong><span title={db.SourcePath}>{directoryOf(db)}</span>
+            </button>
+            {!selected && (
+              <>
+                <div className="discovered-size"><SizePlates bytes={db.SizeBytes} /><span>SQLite {db.SQLiteVersion}, {db.JournalMode || 'unknown journal'}</span></div>
+                <div className="discovered-source">
+                  <span>{PRIORITY_LABELS[db.Priority] ?? db.Priority}</span>
+                  {db.GitHubRepo && db.GitHubURL && <a href={db.GitHubURL} target="_blank" rel="noopener noreferrer">{db.GitHubRepo}</a>}
+                </div>
+                <span className="discovered-modified">{formatDay(db.LastModified)}</span>
+              </>
+            )}
+            {status(db)}
+            {!selected && actions(db)}
             {db.Status === 'error' && db.ErrorMessage && <div className="discovered-error-detail" role="alert">{db.ErrorMessage}</div>}
-            <div className="discovered-item-bottom">
-              <span className={`discovered-status-label ${statusClass(db.Status, db.IsReplica, db.Available, db.Inspection)}`}><span className={`status-indicator ${statusClass(db.Status, db.IsReplica, db.Available, db.Inspection)}`} />{statusLabel(db.Status, db.IsReplica, db.Available, db.Inspection)}</span>
-            <div className="discovered-item-actions">
-              {db.Available && !db.Inspection && !db.IsReplica && (db.Status === 'discovered' || db.Status === 'paused' || db.Status === 'error') && (
-                <button className="btn-sm" onClick={() => void handleReplicate(db.ID)} disabled={actionLoading === db.ID} aria-label={db.Status === 'paused' ? `Resume replication of ${db.Name}` : `Replicate ${db.Name}`}><Icon name={db.Status === 'error' ? 'refresh' : 'play'} />{db.Status === 'paused' ? 'Resume' : db.Status === 'error' ? 'Retry' : 'Replicate'}</button>
-              )}
-              {!db.Inspection && db.Status === 'replicating' && (
-                <button className="btn-sm" onClick={() => void handleStop(db.ID)} disabled={actionLoading === db.ID} aria-label={`Stop replication of ${db.Name}`}><Icon name="pause" /> Stop</button>
-              )}
-              {db.Available && !db.Inspection && (db.Status === 'replicating' || db.Status === 'paused') && (
-                <button className="btn-sm" onClick={() => void handleRestore(db.ID, db.Name)} disabled={actionLoading === db.ID} aria-label={`Restore ${db.Name}`}><Icon name="history" /> Restore</button>
-              )}
-              <button className="btn-danger-sm" onClick={() => void handleRemove(db.ID, db.Name)} disabled={actionLoading === db.ID} aria-label={`Remove ${db.Name} from catalog`} title="Remove from catalog"><Icon name="close" /></button>
-            </div>
-            </div>
           </li>
         ))}
         {!loading && databases.length === 0 && (
@@ -366,10 +404,11 @@ export function DiscoveredPanel({ selectedId, onSelect, darkMode }: Props) {
           <li className="empty-state"><Icon name={favoritesOnly ? 'star' : 'search'} /><h3>{favoritesOnly && !isFiltering ? 'No favorites yet' : 'No matching databases'}</h3><p>{favoritesOnly && !isFiltering ? 'Star a database to keep it close at hand.' : `No databases match "${searchQuery.trim()}". Try a different name or path.`}</p><button className="btn-sm" onClick={() => { setSearchQuery(''); setFavoritesOnly(false); }}>Show all databases</button></li>
         )}
       </ul>
+      </div>
       {selected && (
         <div className="discovered-detail" id="discovered-inspector">
-          <button className="inspector-back btn-sm" onClick={() => onSelect(null)} aria-label="Close inspector"><Icon name="chevron-left" /> Back to databases</button>
-          <DiscoveredInspector key={selected.Inspection ? `${selected.ID}/${selected.Inspection.fetched_at}` : selected.ID} database={selected} darkMode={darkMode} onProjectionChange={projectionChanged} />
+          <button className="inspector-back" onClick={() => onSelect(null)} aria-label="Close inspector"><Icon name="chevron-left" /> Back to databases</button>
+          <DiscoveredInspector key={selected.Inspection ? `${selected.ID}/${selected.Inspection.fetched_at}` : selected.ID} database={selected} actions={actions(selected, true)} darkMode={darkMode} onProjectionChange={projectionChanged} />
         </div>
       )}
       </div>

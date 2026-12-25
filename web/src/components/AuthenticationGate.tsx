@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, onAuthenticationRequired, setAdminToken } from '../api/client';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 
 export function AuthenticationGate({ children }: { children: ReactNode }) {
   const [required, setRequired] = useState<boolean | null>(null);
@@ -46,7 +47,7 @@ export function AuthenticationGate({ children }: { children: ReactNode }) {
   return (
     <main className="auth-screen">
       <div className="auth-card">
-        <div className="logo"><span className="logo-icon"><Icon name="database" /></span><h1>sql-not-so-lite</h1></div>
+        <Logo />
         <h2>{required === null ? 'Connecting to your workspace' : 'Unlock your workspace'}</h2>
         {error && <div className="error-msg" role="alert">{error}</div>}
         {required === null ? (

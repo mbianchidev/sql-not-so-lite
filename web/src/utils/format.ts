@@ -22,3 +22,10 @@ export function formatUptime(seconds: number): string {
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
 }
+
+export function formatDay(value: string): string {
+  const date = new Date(value);
+  // Go serializes a missing time as year 1.
+  if (Number.isNaN(date.getTime()) || date.getFullYear() < 1970) return 'Unknown';
+  return date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+}

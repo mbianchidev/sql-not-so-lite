@@ -64,7 +64,7 @@ docker-build:
 
 release-snapshot:
 	goreleaser check
-	goreleaser release --snapshot --clean
+	goreleaser release --snapshot --clean --skip=sign
 	node scripts/verify-release.mjs dist --docker
 	bash scripts/test-packages.sh dist
 

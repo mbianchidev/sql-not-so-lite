@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type DBInfo, type TableInfo } from '../api/client';
 import { formatBytes } from '../utils/format';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 
 interface Props {
   databases: DBInfo[];
@@ -14,27 +15,25 @@ interface Props {
   onDrop: (name: string) => void;
   discoveryActive: boolean;
   onOpenDiscovery: () => void;
+  mobile: boolean;
   mobileOpen: boolean;
   onClose: () => void;
   loading: boolean;
+  footer: ReactNode;
 }
 
-export function DatabaseList({ databases, selectedDb, selectedTable, tables, onSelect, onSelectTable, onRefresh, onDrop, discoveryActive, onOpenDiscovery, mobileOpen, onClose, loading }: Props) {
+export function DatabaseList({ databases, selectedDb, selectedTable, tables, onSelect, onSelectTable, onRefresh, onDrop, discoveryActive, onOpenDiscovery, mobile, mobileOpen, onClose, loading, footer }: Props) {
   const [newDbName, setNewDbName] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const [dropping, setDropping] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 800px)');
-    const change = () => { setMobile(media.matches); if (!media.matches) onClose(); };
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
-  }, [onClose]);
+    if (!mobile) onClose();
+  }, [mobile, onClose]);
   useEffect(() => {
     if (mobile && mobileOpen) dialog.current?.showModal();
     else dialog.current?.close();
@@ -76,9 +75,9 @@ export function DatabaseList({ databases, selectedDb, selectedTable, tables, onS
 
   const content = (
     <>
-      <div className="sidebar-workspace"><span className="workspace-mark"><Icon name="folder" /></span><div><strong>Local workspace</strong><span>SQLite databases</span></div>{mobile && <button className="btn-icon" onClick={onClose} aria-label="Close database navigation"><Icon name="close" /></button>}</div>
+      {mobile ? <button className="btn-icon sidebar-close" onClick={onClose} aria-label="Close database navigation"><Icon name="close" /></button> : <Logo />}
       <nav className="sidebar-menu" aria-label="Workspace navigation">
-        <button className={`sidebar-menu-item ${discoveryActive ? 'active' : ''}`} onClick={onOpenDiscovery} aria-current={discoveryActive ? 'page' : undefined}><Icon name="search" /><span>Discovery</span><Icon name="chevron-right" /></button>
+        <button className={`sidebar-menu-item ${discoveryActive ? 'active' : ''}`} onClick={onOpenDiscovery} aria-current={discoveryActive ? 'page' : undefined}><Icon name="search" /><span>Discovery</span></button>
       </nav>
       <div className="sidebar-header"><h2>Managed databases <span>{databases.length}</span></h2><button onClick={onRefresh} className="btn-icon" aria-label="Refresh databases" title="Refresh databases"><Icon name="refresh" /></button><button onClick={() => setShowCreate((current) => !current)} className="btn-icon" aria-label="New database" title="New database" aria-expanded={showCreate}><Icon name="plus" /></button></div>
       <div className="sidebar-search"><Icon name="search" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a database..." aria-label="Search managed databases" /></div>
@@ -96,7 +95,6 @@ export function DatabaseList({ databases, selectedDb, selectedTable, tables, onS
             <div className="db-item-row">
               <button className="db-select" onClick={() => onSelect(database.Name)} aria-label={`Open ${database.Name}`} aria-current={selectedDb === database.Name ? 'page' : undefined}>
                 <Icon name={selectedDb === database.Name ? 'chevron-down' : 'chevron-right'} />
-                <Icon name="database" />
                 <span><strong>{database.Name}</strong><small><span className={`status-dot ${database.Active ? 'active' : ''}`} />{database.Active ? 'Active' : 'Idle'}<span>{formatBytes(database.SizeBytes)}</span></small></span>
               </button>
               <button className="btn-danger-sm db-drop" onClick={() => void handleDrop(database.Name)} disabled={dropping !== null} aria-label={`Drop ${database.Name}`} title={`Drop ${database.Name}`}><Icon name="trash" /></button>
@@ -112,7 +110,7 @@ export function DatabaseList({ databases, selectedDb, selectedTable, tables, onS
         {!loading && visible.length === 0 && <li className="sidebar-empty">{search ? 'No matching databases.' : 'No managed databases yet.'}{!search && <button className="btn-sm" onClick={() => setShowCreate(true)}><Icon name="plus" /> Create a database</button>}</li>}
         {loading && databases.length === 0 && <li className="loading" role="status">Loading databases...</li>}
       </ul>
-      <div className="sidebar-note"><Icon name="lock" /><p>Discovered files stay in place.<br />Managed databases are writable.</p></div>
+      <div className="sidebar-footer">{footer}</div>
     </>
   );
 

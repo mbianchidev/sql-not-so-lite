@@ -64,12 +64,13 @@ function release() {
     html_url: `https://github.com/synctune-open/sql-not-so-lite/releases/tag/${tag}`,
     assets: [
       'checksums.txt',
+      'checksums.txt.sigstore.json',
       ...['darwin', 'linux'].flatMap(os => ['amd64', 'arm64'].flatMap(arch =>
         (os === 'linux' ? ['tar.gz', 'deb', 'rpm'] : ['tar.gz']).map(ext =>
           `sql-not-so-lite_${tag.slice(1)}_${os}_${arch}.${ext}`,
         ),
       )),
-    ].filter(name => !state.missingAssets || name !== 'checksums.txt').map(name => ({ name, size: 100 })),
+    ].filter(name => name !== state.missingAssets).map(name => ({ name, size: 100 })),
   }
 }
 function run() {

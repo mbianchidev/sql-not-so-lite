@@ -43,12 +43,7 @@ export function SqlEditor({ dbName, darkMode }: Props) {
 
   return (
     <div className="sql-editor">
-      <div className="section-heading">
-        <div><h3>SQL Editor</h3><p>Write a query. Explore the result.</p></div>
-        <span className="editor-language">SQLite</span>
-      </div>
       <div className="sql-workbench">
-        <div className="editor-toolbar"><span className="query-file"><Icon name="terminal" /> query.sql</span><span className="editor-database"><span className="status-dot active" />{dbName}</span></div>
         <CodeEditor value={sql} onChange={updateSql} onExecute={() => void execute()} darkMode={darkMode} />
         <div className="editor-runbar"><span className="shortcut-hint"><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd> to run</span><button onClick={() => void execute()} disabled={running || !sql.trim()} className="btn-primary" aria-label="Run query"><Icon name="play" />{running ? 'Running...' : 'Run query'}</button></div>
       </div>
@@ -59,7 +54,7 @@ export function SqlEditor({ dbName, darkMode }: Props) {
           {result.kind === 'exec' && <div className="scan-result" role="status"><Icon name="check" />{result.data.RowsAffected} row{result.data.RowsAffected === 1 ? '' : 's'} affected{result.data.LastInsertID > 0 && <span> / Last insert ID: {result.data.LastInsertID}</span>}</div>}
           {result.kind === 'error' && <div className="error-msg" role="alert">{result.message}</div>}
         </div>
-      ) : !running && <div className="query-placeholder"><Icon name="table" /><div><strong>Your results will appear here</strong><p>Run a query to view, sort, and export its rows.</p></div></div>}
+      ) : !running && <p className="query-placeholder">Run a query to view, sort, and export its rows.</p>}
       {history.length > 0 && (
         <div className="query-history"><h4><Icon name="history" /> Recent queries</h4><ul>{history.slice(0, 10).map((entry) => <li key={entry}><button onClick={() => updateSql(entry)} title={entry}>{entry.length > 100 ? `${entry.slice(0, 100)}...` : entry}<Icon name="arrow-up-right" /></button></li>)}</ul></div>
       )}

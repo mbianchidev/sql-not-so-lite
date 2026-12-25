@@ -1,0 +1,11 @@
+[Unit]
+Description=Install new sql-not-so-lite releases
+Documentation=https://github.com/synctune-open/sql-not-so-lite/blob/main/docs/updates.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sqnsl update
+StateDirectory=sqnsl-update
+PrivateTmp=true

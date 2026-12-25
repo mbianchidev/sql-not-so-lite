@@ -159,7 +159,11 @@ Upstream discovery is authenticated `GET /etcqlite/v1/discovery`; projection cre
 |--------|------|---------|
 | GET | `/api/health` | Version and health status |
 | GET | `/api/stats` | Version, uptime, memory, active connections, and goroutine count |
+| GET | `/api/update` | Installed and latest version, update state, progress, and errors |
+| POST | `/api/update` | Run an update action: `{"action":"check"}`, `install`, `defer`, `pause`, or `resume` |
 | GET | `/api/auth` | Public boolean indicating whether admin authentication is required |
+
+Update actions are accepted only from the workspace itself or non-browser clients, not from other websites. While the daemon restarts for an update, database endpoints return `503` with `Retry-After`, and gRPC calls return `UNAVAILABLE`. See [automatic updates](updates.md).
 
 ## Query result limitations
 
