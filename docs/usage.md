@@ -18,7 +18,7 @@ Start the daemon and open [http://localhost:9147](http://localhost:9147), or run
 4. Use **SQL Editor** for SQL with Monaco syntax highlighting and Ctrl+Enter/Cmd+Enter execution.
 5. Sort query results or export the returned rows as CSV or JSON.
 
-The workspace starts in **dark mode**, regardless of the operating system's theme. The header toggle saves your explicit light/dark preference in your browser and applies it to the SQL editors too. The footer shows the daemon's connection state and runtime statistics.
+The workspace starts in **dark mode**, regardless of the operating system's theme. The header toggle saves your explicit light/dark preference in your browser and applies it to the SQL editors too. The footer shows the daemon's connection state and runtime statistics. **Updates** in the header shows the installed version and controls [automatic updates](updates.md).
 
 The sidebar shows active/idle databases and expands the selected database's tables. On smaller screens, open it with the menu button; Escape closes it. Workspace tabs support arrow-key navigation.
 
@@ -45,6 +45,8 @@ sqnsl uninstall                  Remove that service
 sqnsl config                     Show core configuration
 sqnsl config init                Create the default config file
 sqnsl version                    Print version
+sqnsl update --check             Report whether a new release is available
+sqnsl update                     Update a deb or rpm package (needs root)
 sqnsl scan [path...]             Scan for SQLite databases
 sqnsl discovered                 List discovered databases
 sqnsl replicate <name>           Start or resume local replication

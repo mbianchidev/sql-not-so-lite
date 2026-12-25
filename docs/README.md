@@ -7,6 +7,7 @@
 | Guide | Start here for |
 |-------|----------------|
 | [Installation](installation.md) | Releases and source builds, supported platforms, user services, Docker, and troubleshooting |
+| [Automatic updates](updates.md) | What updates itself, Linux package setup, postponing, opting out, and failures |
 | [Usage](usage.md) | GUI workflows, CLI commands, discovery, optional Etcqlite inspection, local replication, and safe snapshot recovery |
 | [Configuration](configuration.md) | TOML settings, defaults, storage paths, environment overrides, and inactive settings |
 | [APIs](api.md) | gRPC and REST examples, endpoint reference, and query-result limitations |

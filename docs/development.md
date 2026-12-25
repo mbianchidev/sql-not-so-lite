@@ -112,6 +112,8 @@ Paths are schematic: `catalog.sqlite` shares `server.data_dir` with managed data
 | [`internal/server`](../internal/server/) | gRPC, HTTP/REST, read-only discovery inspection, and embedded GUI |
 | [`internal/service`](../internal/service/) | Managed SQL operations and supported schema mutations |
 | [`internal/store`](../internal/store/) | File-per-database connections and idle resource release |
+| [`internal/update`](../internal/update/) | Release checks, signature verification, installers, and the start check before switching versions |
+| [`internal/activity`](../internal/activity/) | Tracks running database operations so a restart can wait for them |
 | [`internal/idle`](../internal/idle/) | Idle-connection checks |
 | [`internal/catalog`](../internal/catalog/) | Persistent discovery, schema, snapshot, and replication metadata |
 | [`internal/scanner`](../internal/scanner/) | Filesystem discovery, priorities, and repository heuristics |

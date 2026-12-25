@@ -17,7 +17,8 @@ before using package, archive, or published-image instructions.
 
 Every binary contains the built web GUI and a release version shared by
 `sqnsl version`, the HTTP health endpoint, and gRPC `Ping`. The archives also
-contain the README and MIT license. `checksums.txt` covers all eight artifacts.
+contain the README and MIT license. `checksums.txt` covers all eight artifacts, and
+`checksums.txt.sigstore.json` is its signature.
 
 Homebrew publication is managed separately in
 [mbianchidev/homebrew-tap](https://github.com/mbianchidev/homebrew-tap). The formula
@@ -64,7 +65,9 @@ systemctl --user daemon-reload
 systemctl --user enable --now sqnsl
 ```
 
-After upgrading a package, restart the user service. Package removal removes
+Installed releases update themselves; see [automatic updates](updates.md). After
+upgrading a package by hand, a running daemon restarts itself within a minute
+unless automatic updates are off. Package removal removes
 the executable and packaged unit, but does not remove `~/.sql-not-so-lite` or
 any databases. Stop/disable the service before removing the package:
 
@@ -375,6 +378,26 @@ public source repository. After the first successful release, change the
 `sql-not-so-lite` container package's visibility to **Public** in GitHub package
 settings to allow anonymous pulls. This is a one-time GitHub setting, not a
 container build option.
+
+### Release signature
+
+The publish job signs `checksums.txt` with [Cosign](https://docs.sigstore.dev/)
+and the workflow's own GitHub identity (`id-token: write`). There is no signing key
+to store or rotate. Installed releases accept a new version only when that identity is
+exactly this repository's `.github/workflows/release.yml` running for the
+version's tag. To check a release by hand:
+
+```bash
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity "https://github.com/synctune-open/sql-not-so-lite/.github/workflows/release.yml@refs/tags/v$VERSION"
+```
+
+**Renaming or moving the repository or `release.yml` breaks automatic updates for
+every installed release.** First ship a release that accepts both identities.
+Releases must also keep the start-check contract in
+[`internal/update/trial.go`](../internal/update/trial.go), or older versions
+refuse them.
 
 ### Central Homebrew publication
 

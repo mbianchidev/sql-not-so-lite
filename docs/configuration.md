@@ -39,7 +39,7 @@ enabled = true
 sync_interval = "5s"
 ```
 
-`sqnsl config` prints the core server, idle, limits, logging, and non-secret Etcqlite settings. Read the TOML file for scanner, replicator, and credential-file settings.
+`sqnsl config` prints the core server, idle, limits, logging, updates, and non-secret Etcqlite settings. Read the TOML file for scanner, replicator, and credential-file settings.
 
 ## Server and storage
 
@@ -100,6 +100,15 @@ Replication starts only for databases selected through the GUI/API or `sqnsl rep
 
 Use positive Go durations such as `"15m"` or `"2h"` for scan intervals. Invalid or nonpositive scan/replication intervals produce a warning and fall back to 30 minutes/5 seconds. Unparseable idle-duration strings fall back to the idle defaults.
 
+## Automatic updates
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `updates.enabled` | `true` | Check for and install new stable releases. `false` cannot be overridden in the GUI. |
+| `updates.check_interval` | `"6h"` | Time between checks; one also runs at startup. Values below 15 minutes fall back to the default. |
+
+Choices made in the GUI are stored in `~/.sql-not-so-lite/update-state.json`. See [automatic updates](updates.md) for what each installation type supports.
+
 ## Optional Etcqlite inspection
 
 Etcqlite integration is **disabled by default**. It connects to one explicitly configured, already-running inspector endpoint. Enabling it does not install/start Etcqlite, scan its storage, contact its endpoint before inspection consent, or enable replication.
@@ -149,6 +158,7 @@ Raw keys/values require a separate explicit consent on each sensitive projection
 |----------|--------|
 | `SQNSL_DATA_DIR` | Replace only the managed database/catalog directory. Does not relocate replicas, snapshots, config, or PID files. |
 | `SQNSL_SCAN_ROOT` | Replace the recursive scan root and reset the scanner's path-priority defaults under that root. |
+| `SQNSL_AUTO_UPDATE` | `true` or `false`; overrides `updates.enabled`. |
 | `SQNSL_BIND_ADDRESS` | Override the shared HTTP/gRPC bind IP address. |
 | `SQNSL_AUTH_TOKEN` | Supply the admin bearer token without storing it in TOML. Empty or weak values are rejected. |
 | `SQNSL_ETCQLITE_TOKEN` | Supply the raw upstream etcd token, overriding its token file. Ignored while the integration is disabled; empty values are rejected when enabled. |
